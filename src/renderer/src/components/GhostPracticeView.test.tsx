@@ -184,11 +184,11 @@ async function openTab(user: ReturnType<typeof userEvent.setup>, name: string): 
 }
 
 describe('GhostPracticeView — My files (FILE-01, 07, 10, 11)', () => {
-  it('shows the Ghost Practice heading and an empty state when there are no files', async () => {
+  it('shows the File tracker heading and an empty state when there are no files', async () => {
     installStore()
     render(<GhostPracticeView />)
 
-    expect(screen.getByRole('heading', { name: 'Ghost Practice' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'File tracker' })).toBeInTheDocument()
     expect(await screen.findByText('No files yet. Create one with New file.')).toBeInTheDocument()
   })
 

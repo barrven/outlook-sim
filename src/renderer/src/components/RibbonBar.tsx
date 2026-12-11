@@ -6,12 +6,12 @@ import OfficeClock from './OfficeClock'
 // File is rendered separately, before this list — it opens a dropdown menu
 // rather than switching the active tab (feature 034), so it doesn't fit the
 // uniform tab-button rendering below.
-const TABS = ['Home', 'Ghost Practice', 'View']
-// Home, Ghost Practice, and View are real, clickable tabs. Send/Receive and
+const TABS = ['Home', 'File tracker', 'View']
+// Home, File tracker, and View are real, clickable tabs. Send/Receive and
 // Folder were disabled placeholders too, but never wired to anything and
 // are now hidden entirely rather than shown as permanently-disabled tabs
 // (feature 033).
-type ClickableTab = 'Home' | 'Ghost Practice' | 'View'
+type ClickableTab = 'Home' | 'File tracker' | 'View'
 
 // Reply/Reply All/Forward/New Items were also here originally but, like
 // Send/Receive and Folder above, were permanently-disabled placeholders
@@ -30,9 +30,9 @@ const ACTION_COLOR_CLASS: Partial<Record<string, string>> = {
 // non-goal for v1) actually get built — no point showing a button that can
 // never be wired up.
 const CALENDAR_ACTIONS = ['New Event']
-// The View tab (feature 046) — a Tasks on/off toggle, not a fire-once
-// action, so it's rendered with aria-pressed below.
-const VIEW_ACTIONS = ['Tasks']
+// The View tab has no buttons — Tasks, Reading Pane and Theme are all
+// labelled dropdown controls rendered after the action buttons below.
+const VIEW_ACTIONS: string[] = []
 
 interface RibbonBarProps {
   activeModule: ModuleId
@@ -46,7 +46,7 @@ interface RibbonBarProps {
   // Mail search (feature 038) — whether the search box should render at
   // all (App.tsx computes this from the same conditions that used to gate
   // rendering the search box inside MessageListPane: Mail module, not
-  // Ghost Practice, not Settings), plus its current value/scope and change
+  // File tracker, not Settings), plus its current value/scope and change
   // handlers. The actual filtering happens in MessageListPane; this
   // component only owns the input.
   showMailSearch: boolean
@@ -65,7 +65,7 @@ interface RibbonBarProps {
   onSelectHomeTab: () => void
   onSelectGhostPracticeTab: () => void
   onSelectViewTab: () => void
-  onToggleTasksPanel: () => void
+  onTasksPanelChange: (show: boolean) => void
   onOpenSettings: () => void
   onNewEmail?: () => void
   onDelete?: () => void
@@ -89,7 +89,7 @@ function RibbonBar({
   onSelectHomeTab,
   onSelectGhostPracticeTab,
   onSelectViewTab,
-  onToggleTasksPanel,
+  onTasksPanelChange,
   onOpenSettings,
   onNewEmail,
   onDelete,
@@ -104,13 +104,19 @@ function RibbonBar({
     window.api.app.getVersion().then(setAppVersion)
   }, [])
 
-  // Closes the whole File menu, including its About panel — used by every
-  // close path (click-outside, Escape, re-clicking File) so About never
-  // stays expanded into the next time the menu opens.
   function closeFileMenu(): void {
     setFileMenuOpen(false)
-    setAboutOpen(false)
   }
+
+  // About is a centered modal, independent of the File menu.
+  useEffect(() => {
+    if (!aboutOpen) return
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') setAboutOpen(false)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [aboutOpen])
 
   // Mirrors MessageContextMenu's click-outside/Escape-to-close pattern.
   useEffect(() => {
@@ -133,15 +139,14 @@ function RibbonBar({
   const actionHandlers: Partial<Record<string, () => void>> = {
     'New Email': onNewEmail,
     Delete: onDelete,
-    'New Event': onNewEvent,
-    Tasks: onToggleTasksPanel
+    'New Event': onNewEvent
   }
   const tabHandlers: Partial<Record<ClickableTab, () => void>> = {
     Home: onSelectHomeTab,
-    'Ghost Practice': onSelectGhostPracticeTab,
+    'File tracker': onSelectGhostPracticeTab,
     View: onSelectViewTab
   }
-  const activeTab: ClickableTab = viewTabActive ? 'View' : showGhostPractice ? 'Ghost Practice' : 'Home'
+  const activeTab: ClickableTab = viewTabActive ? 'View' : showGhostPractice ? 'File tracker' : 'Home'
 
   return (
     <div className="ribbon">
@@ -173,22 +178,41 @@ function RibbonBar({
                 <button
                   type="button"
                   role="menuitem"
-                  aria-expanded={aboutOpen}
-                  onClick={() => setAboutOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    closeFileMenu()
+                    setAboutOpen(true)
+                  }}
                 >
                   About
                 </button>
-                {aboutOpen && (
-                  <div className="file-menu-about">
-                    <div>Version {appVersion}</div>
-                    <a href="https://github.com/barrven/outlook-sim/" target="_blank" rel="noreferrer">
-                      https://github.com/barrven/outlook-sim/
-                    </a>
-                  </div>
-                )}
               </div>
             )}
           </div>
+          {aboutOpen && (
+            <div className="modal-backdrop" onMouseDown={() => setAboutOpen(false)}>
+              <div
+                className="modal-dialog about-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="about-dialog-title"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <h2 id="about-dialog-title" className="modal-title">
+                  About
+                </h2>
+                <div>Version {appVersion}</div>
+                <a href="https://github.com/barrven/outlook-sim/" target="_blank" rel="noreferrer">
+                  https://github.com/barrven/outlook-sim/
+                </a>
+                <div className="modal-actions">
+                  <button type="button" autoFocus onClick={() => setAboutOpen(false)}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           {TABS.map((tab) => {
             const handler = tabHandlers[tab as ClickableTab]
             return (
@@ -228,21 +252,33 @@ function RibbonBar({
       <div className="ribbon-actions">
         {actions.map((action) => {
           const handler = actionHandlers[action]
-          const isToggle = action === 'Tasks'
           const colorClass = handler ? ACTION_COLOR_CLASS[action] : undefined
           return (
             <button
               key={action}
               type="button"
-              className={`ribbon-action${colorClass ? ` ${colorClass}` : ''}${isToggle && showTasksPanel ? ' active' : ''}`}
+              className={`ribbon-action${colorClass ? ` ${colorClass}` : ''}`}
               disabled={!handler}
-              aria-pressed={isToggle ? showTasksPanel : undefined}
               onClick={handler}
             >
               {action}
             </button>
           )
         })}
+        {viewTabActive && (
+          <div className="ribbon-reading-pane-control">
+            <label htmlFor="ribbon-tasks-panel">Tasks</label>
+            <select
+              id="ribbon-tasks-panel"
+              aria-label="Tasks"
+              value={showTasksPanel ? 'on' : 'off'}
+              onChange={(event) => onTasksPanelChange(event.target.value === 'on')}
+            >
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+        )}
         {viewTabActive && (
           <div className="ribbon-reading-pane-control">
             <label htmlFor="ribbon-reading-pane-mode">Reading Pane</label>

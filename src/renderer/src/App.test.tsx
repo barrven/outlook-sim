@@ -434,9 +434,9 @@ describe('App shell', () => {
 
     expect(await screen.findByText('Inbox', { selector: '.message-list-header' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Ghost Practice' }))
+    await user.click(screen.getByRole('button', { name: 'File tracker' }))
 
-    expect(await screen.findByRole('heading', { name: 'Ghost Practice' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'File tracker' })).toBeInTheDocument()
     expect(screen.queryByText('Inbox', { selector: '.message-list-header' })).not.toBeInTheDocument()
     expect(screen.queryByText('Select an item to read.')).not.toBeInTheDocument()
     // left folder pane (mail folders) stays visible underneath, per spec
@@ -446,7 +446,7 @@ describe('App shell', () => {
     await user.click(screen.getByRole('button', { name: 'Home' }))
 
     expect(await screen.findByText('Inbox', { selector: '.message-list-header' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Ghost Practice' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'File tracker' })).not.toBeInTheDocument()
   })
 
   it('047: selecting a mail folder while Ghost Practice is open returns to the normal mail view', async () => {
@@ -454,13 +454,13 @@ describe('App shell', () => {
     render(<App />)
     await screen.findByRole('button', { name: 'Inbox' })
 
-    await user.click(screen.getByRole('button', { name: 'Ghost Practice' }))
-    await screen.findByRole('heading', { name: 'Ghost Practice' })
+    await user.click(screen.getByRole('button', { name: 'File tracker' }))
+    await screen.findByRole('heading', { name: 'File tracker' })
 
     await user.click(screen.getByRole('button', { name: 'Inbox' }))
 
     expect(await screen.findByText('Inbox', { selector: '.message-list-header' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Ghost Practice' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'File tracker' })).not.toBeInTheDocument()
   })
 
   it('047: switching to the Calendar module while Ghost Practice is open closes it', async () => {
@@ -468,13 +468,13 @@ describe('App shell', () => {
     render(<App />)
     await screen.findByRole('button', { name: 'Inbox' })
 
-    await user.click(screen.getByRole('button', { name: 'Ghost Practice' }))
-    await screen.findByRole('heading', { name: 'Ghost Practice' })
+    await user.click(screen.getByRole('button', { name: 'File tracker' }))
+    await screen.findByRole('heading', { name: 'File tracker' })
 
     await user.click(screen.getByRole('tab', { name: 'Calendar' }))
 
     expect(screen.getByText('My Calendars')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Ghost Practice' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'File tracker' })).not.toBeInTheDocument()
   })
 
   it('starting free-play from Settings clears a previously-selected message', async () => {
@@ -506,6 +506,7 @@ describe('App shell', () => {
     await screen.findByText('Body text')
 
     await openSettings(user)
+    await user.click(await screen.findByRole('button', { name: 'Session' }))
     await user.click(screen.getByRole('button', { name: 'Start Free-Play' }))
     await screen.findByText(/fresh and empty/)
 
@@ -751,10 +752,10 @@ describe('App shell', () => {
       // Still on Mail underneath — View only swapped the ribbon's own actions.
       expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Tasks' }))
+      await user.selectOptions(screen.getByLabelText('Tasks'), 'On')
       expect(await screen.findByText('Flagged Mail')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Tasks' }))
+      await user.selectOptions(screen.getByLabelText('Tasks'), 'Off')
       expect(screen.queryByText('Flagged Mail')).not.toBeInTheDocument()
     })
 
@@ -768,7 +769,7 @@ describe('App shell', () => {
       await screen.findByRole('button', { name: 'Inbox' })
 
       await user.click(screen.getByRole('button', { name: 'View' }))
-      await user.click(screen.getByRole('button', { name: 'Tasks' }))
+      await user.selectOptions(screen.getByLabelText('Tasks'), 'On')
       await screen.findByText('Persistent task')
 
       await user.click(screen.getByRole('tab', { name: 'Calendar' }))
@@ -785,7 +786,7 @@ describe('App shell', () => {
       await screen.findByRole('button', { name: 'Inbox' })
 
       await user.click(screen.getByRole('button', { name: 'View' }))
-      await user.click(screen.getByRole('button', { name: 'Tasks' }))
+      await user.selectOptions(screen.getByLabelText('Tasks'), 'On')
       await screen.findByText('Flagged Mail')
 
       await openSettings(user)
@@ -825,8 +826,8 @@ describe('App shell', () => {
       await user.click(screen.getByRole('button', { name: 'Home' }))
       expect(screen.getByLabelText('Search mail')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Ghost Practice' }))
-      await screen.findByRole('heading', { name: 'Ghost Practice' })
+      await user.click(screen.getByRole('button', { name: 'File tracker' }))
+      await screen.findByRole('heading', { name: 'File tracker' })
       expect(screen.queryByLabelText('Search mail')).not.toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Home' }))
@@ -839,7 +840,7 @@ describe('App shell', () => {
       await screen.findByRole('button', { name: 'Inbox' })
 
       await user.click(screen.getByRole('button', { name: 'View' }))
-      await user.click(screen.getByRole('button', { name: 'Tasks' }))
+      await user.selectOptions(screen.getByLabelText('Tasks'), 'On')
       await screen.findByText('Flagged Mail')
 
       expect(screen.getByLabelText('Search mail')).toBeInTheDocument()

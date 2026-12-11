@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import RibbonBar from './RibbonBar'
 import { THEMES } from '../../../shared/themes'
 
-// Home/Ghost Practice/View are now real tabs (features 047/046), and File opens
+// Home/File tracker/View are now real tabs (features 047/046), and File opens
 // a menu (034) — every render needs these, even tests unrelated to them.
 function tabProps(overrides: Partial<{ showGhostPractice: boolean; viewTabActive: boolean; showTasksPanel: boolean }> = {}): {
   showGhostPractice: boolean
@@ -23,7 +23,7 @@ function tabProps(overrides: Partial<{ showGhostPractice: boolean; viewTabActive
   onSelectHomeTab: () => void
   onSelectGhostPracticeTab: () => void
   onSelectViewTab: () => void
-  onToggleTasksPanel: () => void
+  onTasksPanelChange: (show: boolean) => void
   onOpenSettings: () => void
 } {
   return {
@@ -42,18 +42,18 @@ function tabProps(overrides: Partial<{ showGhostPractice: boolean; viewTabActive
     onSelectHomeTab: vi.fn(),
     onSelectGhostPracticeTab: vi.fn(),
     onSelectViewTab: vi.fn(),
-    onToggleTasksPanel: vi.fn(),
+    onTasksPanelChange: vi.fn(),
     onOpenSettings: vi.fn(),
     ...overrides
   }
 }
 
 describe('RibbonBar', () => {
-  it('renders ribbon tabs and mail actions, with Home/Ghost Practice/View/File/New Email interactive', () => {
+  it('renders ribbon tabs and mail actions, with Home/File tracker/View/File/New Email interactive', () => {
     render(<RibbonBar activeModule="mail" {...tabProps()} />)
 
     expect(screen.getByRole('button', { name: 'Home' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Ghost Practice' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'File tracker' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'View' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'File' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'New Email' })).toBeDisabled()
@@ -141,17 +141,17 @@ describe('RibbonBar', () => {
 
   // 035: File menu gains an About entry.
   describe('About entry (035)', () => {
-    it('has an About entry that is collapsed until clicked', async () => {
+    it('has an About menu item that opens no dialog until clicked', async () => {
       const user = userEvent.setup()
       render(<RibbonBar activeModule="mail" {...tabProps()} />)
 
       await user.click(screen.getByRole('button', { name: 'File' }))
-      const aboutItem = screen.getByRole('menuitem', { name: 'About' })
-      expect(aboutItem).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.getByRole('menuitem', { name: 'About' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(screen.queryByText(/^Version/)).not.toBeInTheDocument()
     })
 
-    it('clicking About shows the app version sourced from window.api.app.getVersion()', async () => {
+    it('clicking About opens a modal dialog showing the version from window.api.app.getVersion(), and closes the menu', async () => {
       const user = userEvent.setup()
       render(<RibbonBar activeModule="mail" {...tabProps()} />)
 
@@ -159,7 +159,10 @@ describe('RibbonBar', () => {
       await user.click(screen.getByRole('menuitem', { name: 'About' }))
 
       expect(window.api.app.getVersion).toHaveBeenCalled()
-      expect(await screen.findByText('Version 0.1.0')).toBeInTheDocument()
+      const dialog = await screen.findByRole('dialog', { name: 'About' })
+      expect(dialog).toHaveAttribute('aria-modal', 'true')
+      expect(within(dialog).getByText('Version 0.1.0')).toBeInTheDocument()
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     })
 
     it('shows the GitHub repo URL as an external link', async () => {
@@ -174,32 +177,27 @@ describe('RibbonBar', () => {
       expect(link).toHaveAttribute('target', '_blank')
     })
 
-    it('clicking About again collapses it', async () => {
+    it('the modal closes via its Close button, Escape, or a backdrop click', async () => {
       const user = userEvent.setup()
       render(<RibbonBar activeModule="mail" {...tabProps()} />)
 
-      await user.click(screen.getByRole('button', { name: 'File' }))
-      const aboutItem = screen.getByRole('menuitem', { name: 'About' })
-      await user.click(aboutItem)
-      expect(await screen.findByText(/^Version/)).toBeInTheDocument()
+      async function openAbout(): Promise<void> {
+        await user.click(screen.getByRole('button', { name: 'File' }))
+        await user.click(screen.getByRole('menuitem', { name: 'About' }))
+        await screen.findByRole('dialog', { name: 'About' })
+      }
 
-      await user.click(aboutItem)
-      expect(screen.queryByText(/^Version/)).not.toBeInTheDocument()
-    })
+      await openAbout()
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    it('closing the File menu collapses About, so it is not expanded the next time File opens', async () => {
-      const user = userEvent.setup()
-      render(<RibbonBar activeModule="mail" {...tabProps()} />)
-
-      await user.click(screen.getByRole('button', { name: 'File' }))
-      await user.click(screen.getByRole('menuitem', { name: 'About' }))
-      await screen.findByText(/^Version/)
-
+      await openAbout()
       await user.keyboard('{Escape}')
-      await user.click(screen.getByRole('button', { name: 'File' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-      expect(screen.queryByText(/^Version/)).not.toBeInTheDocument()
-      expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute('aria-expanded', 'false')
+      await openAbout()
+      await user.click(document.querySelector('.modal-backdrop') as Element)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
   })
 
@@ -300,32 +298,32 @@ describe('RibbonBar', () => {
     }
   })
 
-  it('Ghost Practice tab between Home and View calls onSelectGhostPracticeTab and becomes the active tab', async () => {
+  it('File tracker tab between Home and View calls onSelectGhostPracticeTab and becomes the active tab', async () => {
     const user = userEvent.setup()
     const onSelectGhostPracticeTab = vi.fn()
     render(<RibbonBar activeModule="mail" {...tabProps({ showGhostPractice: false })} onSelectGhostPracticeTab={onSelectGhostPracticeTab} />)
 
-    const tabNames = screen.getAllByRole('button', { name: /^(File|Home|Ghost Practice|View)$/ }).map((b) => b.textContent)
-    expect(tabNames.indexOf('Ghost Practice')).toBeGreaterThan(tabNames.indexOf('Home'))
-    expect(tabNames.indexOf('Ghost Practice')).toBeLessThan(tabNames.indexOf('View'))
+    const tabNames = screen.getAllByRole('button', { name: /^(File|Home|File tracker|View)$/ }).map((b) => b.textContent)
+    expect(tabNames.indexOf('File tracker')).toBeGreaterThan(tabNames.indexOf('Home'))
+    expect(tabNames.indexOf('File tracker')).toBeLessThan(tabNames.indexOf('View'))
 
-    await user.click(screen.getByRole('button', { name: 'Ghost Practice' }))
+    await user.click(screen.getByRole('button', { name: 'File tracker' }))
     expect(onSelectGhostPracticeTab).toHaveBeenCalledTimes(1)
   })
 
-  it('marks Ghost Practice active (not Home) when showGhostPractice is true, and vice versa', () => {
+  it('marks File tracker active (not Home) when showGhostPractice is true, and vice versa', () => {
     const { rerender } = render(<RibbonBar activeModule="mail" {...tabProps({ showGhostPractice: true })} />)
-    expect(screen.getByRole('button', { name: 'Ghost Practice' })).toHaveClass('active')
+    expect(screen.getByRole('button', { name: 'File tracker' })).toHaveClass('active')
     expect(screen.getByRole('button', { name: 'Home' })).not.toHaveClass('active')
 
     rerender(<RibbonBar activeModule="mail" {...tabProps({ showGhostPractice: false })} />)
     expect(screen.getByRole('button', { name: 'Home' })).toHaveClass('active')
-    expect(screen.getByRole('button', { name: 'Ghost Practice' })).not.toHaveClass('active')
+    expect(screen.getByRole('button', { name: 'File tracker' })).not.toHaveClass('active')
   })
 
   // 046 AC1: View tab has a Tasks toggle.
   describe('View tab (046)', () => {
-    it('clicking View calls onSelectViewTab, and marks View (not Home/Ghost Practice) active', () => {
+    it('clicking View calls onSelectViewTab, and marks View (not Home/File tracker) active', () => {
       const onSelectViewTab = vi.fn()
       const { rerender } = render(
         <RibbonBar activeModule="mail" {...tabProps()} onSelectViewTab={onSelectViewTab} />
@@ -337,40 +335,39 @@ describe('RibbonBar', () => {
       expect(screen.getByRole('button', { name: 'Home' })).not.toHaveClass('active')
     })
 
-    it('swaps the ribbon actions to just Tasks when View is active, regardless of mail/calendar module', () => {
+    it('shows only the labelled View controls (no action buttons) when View is active', () => {
       render(<RibbonBar activeModule="mail" {...tabProps({ viewTabActive: true })} onNewEvent={vi.fn()} />)
 
-      expect(screen.getByRole('button', { name: 'Tasks' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Tasks')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Tasks' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'New Email' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'New Event' })).not.toBeInTheDocument()
     })
 
-    it('the Tasks button reflects showTasksPanel via aria-pressed and an active class, and toggles it on click', async () => {
+    it('the Tasks dropdown reflects showTasksPanel as On/Off and reports changes', async () => {
       const user = userEvent.setup()
-      const onToggleTasksPanel = vi.fn()
+      const onTasksPanelChange = vi.fn()
       const { rerender } = render(
         <RibbonBar
           activeModule="mail"
           {...tabProps({ viewTabActive: true, showTasksPanel: false })}
-          onToggleTasksPanel={onToggleTasksPanel}
+          onTasksPanelChange={onTasksPanelChange}
         />
       )
-      const button = screen.getByRole('button', { name: 'Tasks' })
-      expect(button).toHaveAttribute('aria-pressed', 'false')
-      expect(button).not.toHaveClass('active')
+      const select = screen.getByLabelText('Tasks')
+      expect(select).toHaveValue('off')
 
-      await user.click(button)
-      expect(onToggleTasksPanel).toHaveBeenCalledTimes(1)
+      await user.selectOptions(select, 'On')
+      expect(onTasksPanelChange).toHaveBeenCalledWith(true)
 
       rerender(
         <RibbonBar
           activeModule="mail"
           {...tabProps({ viewTabActive: true, showTasksPanel: true })}
-          onToggleTasksPanel={onToggleTasksPanel}
+          onTasksPanelChange={onTasksPanelChange}
         />
       )
-      expect(screen.getByRole('button', { name: 'Tasks' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'Tasks' })).toHaveClass('active')
+      expect(screen.getByLabelText('Tasks')).toHaveValue('on')
     })
 
     it('042 AC1: shows the Reading Pane Right/Off control only when View is active', () => {

@@ -71,6 +71,14 @@ function personasSection(): ReturnType<typeof within> {
   return within(screen.getByRole('region', { name: 'Personas' }))
 }
 
+async function renderSettings(page: 'ai' | 'people' | 'session' | 'appearance'): Promise<ReturnType<typeof render>> {
+  const result = render(<SettingsView />)
+  const labels = { ai: 'AI', people: 'People', session: 'Session', appearance: 'Appearance' }
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: labels[page] }))
+  return result
+}
+
 describe('SettingsView', () => {
   it('lists OpenAI, Anthropic, Gemini, and Grok (xAI) as selectable providers', async () => {
     render(<SettingsView />)
@@ -328,7 +336,7 @@ describe('SettingsView', () => {
     it('prefills display name, job title, and from email from saved identity', async () => {
       vi.mocked(window.api.data.identity.get).mockResolvedValue(IDENTITY)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       expect(await screen.findByLabelText('Display Name')).toHaveValue('Jordan Trainee')
       expect(screen.getByLabelText('Job Title')).toHaveValue('Analyst')
@@ -338,7 +346,7 @@ describe('SettingsView', () => {
     it('028 AC1: prefills Reports To and Department from saved identity', async () => {
       vi.mocked(window.api.data.identity.get).mockResolvedValue(IDENTITY)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       expect(await screen.findByLabelText('Reports To')).toHaveValue('Patricia Sim')
       expect(screen.getByLabelText('Department')).toHaveValue('Litigation')
@@ -348,7 +356,7 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.data.identity.get).mockResolvedValue(IDENTITY)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       const reportsToInput = await screen.findByLabelText('Reports To')
       await user.clear(reportsToInput)
@@ -380,7 +388,7 @@ describe('SettingsView', () => {
         department: ''
       })
 
-      render(<SettingsView />)
+      await renderSettings('people')
       await screen.findByLabelText('Display Name')
       await user.click(identitySection().getByRole('button', { name: 'Save' }))
 
@@ -397,7 +405,7 @@ describe('SettingsView', () => {
         fromEmail: 'legacy@example.com'
       } as TraineeIdentity)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       expect(await screen.findByLabelText('Reports To')).toHaveValue('')
       expect(screen.getByLabelText('Department')).toHaveValue('')
@@ -407,7 +415,7 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.data.identity.get).mockResolvedValue(IDENTITY)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       const displayNameInput = await screen.findByLabelText('Display Name')
       await user.clear(displayNameInput)
@@ -437,18 +445,17 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.data.identity.get).mockResolvedValue(IDENTITY)
 
-      render(<SettingsView />)
+      await renderSettings('people')
 
       await screen.findByLabelText('Display Name')
       await user.click(identitySection().getByRole('button', { name: 'Save' }))
 
       expect(await identitySection().findByText('Saved')).toBeInTheDocument()
-      expect(providerSection().queryByText('Saved')).not.toBeInTheDocument()
-      expect(systemPromptSection().queryByText('Saved')).not.toBeInTheDocument()
+      expect(screen.getAllByText('Saved')).toHaveLength(1)
     })
 
     it('the From Email field is an email input', async () => {
-      render(<SettingsView />)
+      await renderSettings('people')
 
       const fromEmailInput = await screen.findByLabelText('From Email')
       expect(fromEmailInput).toHaveAttribute('type', 'email')
@@ -492,7 +499,6 @@ describe('SettingsView', () => {
 
       expect(await section.findByText('Saved')).toBeInTheDocument()
       expect(providerSection().queryByText('Saved')).not.toBeInTheDocument()
-      expect(identitySection().queryByText('Saved')).not.toBeInTheDocument()
     })
   })
 
@@ -502,8 +508,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.session.startFreePlay).mockResolvedValue({ ok: true })
       const confirmSpy = vi.spyOn(window, 'confirm')
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(sessionSection().getByRole('button', { name: 'Start Free-Play' }))
 
       await waitFor(() => expect(window.api.session.startFreePlay).toHaveBeenCalled())
@@ -519,8 +524,7 @@ describe('SettingsView', () => {
         .mockResolvedValueOnce({ ok: true })
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(sessionSection().getByRole('button', { name: 'Start Free-Play' }))
 
       await waitFor(() => expect(window.api.session.startFreePlay).toHaveBeenCalledTimes(2))
@@ -534,8 +538,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.session.startFreePlay).mockResolvedValue({ ok: false, needsConfirmation: true })
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(sessionSection().getByRole('button', { name: 'Start Free-Play' }))
 
       await waitFor(() => expect(window.api.session.startFreePlay).toHaveBeenCalledTimes(1))
@@ -551,8 +554,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.scenario.applyPack).mockResolvedValue({ ok: true })
       const confirmSpy = vi.spyOn(window, 'confirm')
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(1))
@@ -565,8 +567,7 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.scenario.pickPack).mockResolvedValue({ ok: false, canceled: true })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.pickPack).toHaveBeenCalled())
@@ -582,8 +583,7 @@ describe('SettingsView', () => {
         error: 'personas[0].displayName must be a string'
       })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       expect(await scenarioPackSection().findByRole('alert')).toHaveTextContent(
@@ -600,8 +600,7 @@ describe('SettingsView', () => {
         .mockResolvedValueOnce({ ok: true })
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(2))
@@ -616,8 +615,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.scenario.applyPack).mockResolvedValue({ ok: false, needsConfirmation: true })
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(1))
@@ -628,8 +626,7 @@ describe('SettingsView', () => {
     // 052 — visible spacing/separation between the Load and Save subsections
 
     it('052 AC1: the Save subsection is wrapped in its own spacing container, separate from Load', async () => {
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
 
       const saveNote = scenarioPackSection().getByText(/Save the current mailbox/)
       const wrapper = saveNote.closest('.scenario-pack-save-section')
@@ -643,8 +640,7 @@ describe('SettingsView', () => {
     })
 
     it('052 AC1: the Save button and its wrapper are both inside the Scenario Pack section', async () => {
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
 
       const saveButton = scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' })
       expect(saveButton.closest('.scenario-pack-save-section')).not.toBeNull()
@@ -655,8 +651,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.scenario.pickPack).mockResolvedValue({ ok: true, pack: SCENARIO_PACK })
       vi.mocked(window.api.scenario.applyPack).mockResolvedValue({ ok: true })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledWith(SCENARIO_PACK))
@@ -667,8 +662,7 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.scenario.savePack).mockResolvedValue({ ok: true, filePath: '/tmp/pack.json' })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.savePack).toHaveBeenCalledTimes(1))
@@ -680,8 +674,7 @@ describe('SettingsView', () => {
     })
 
     it('052 AC3: no other Settings section picked up the new spacing wrapper', async () => {
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await scenarioPackSection().findByText(/Save the current mailbox/)
 
       expect(document.querySelectorAll('.scenario-pack-save-section')).toHaveLength(1)
@@ -696,7 +689,7 @@ describe('SettingsView', () => {
       vi.mocked(window.api.scenario.applyPack).mockResolvedValue({ ok: true })
 
       render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await user.click(await screen.findByRole('button', { name: 'People' }))
       await personasSection().findByText('No personas yet.')
 
       vi.mocked(window.api.data.personas.get).mockResolvedValueOnce([
@@ -712,13 +705,14 @@ describe('SettingsView', () => {
           reportsTo: ''
         }
       ])
+      await user.click(screen.getByRole('button', { name: 'Session' }))
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(1))
 
+      // Same open Settings view — just navigate back to People to see the refreshed list.
+      await user.click(screen.getByRole('button', { name: 'People' }))
       expect(await personasSection().findByText('Morgan Rivera')).toBeInTheDocument()
       expect(personasSection().queryByText('No personas yet.')).not.toBeInTheDocument()
-      // Still the same open Settings view — other sections are untouched, no navigation happened.
-      expect(providerSection().getByLabelText('Provider')).toBeInTheDocument()
     })
 
     it('030 AC2: updates the visible System Prompt text the same way', async () => {
@@ -735,15 +729,18 @@ describe('SettingsView', () => {
       vi.mocked(window.api.data.systemPrompt.get).mockResolvedValueOnce({
         systemPrompt: SCENARIO_PACK.systemPrompt ?? ''
       })
+      await user.click(screen.getByRole('button', { name: 'Session' }))
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(1))
+      await user.click(screen.getByRole('button', { name: 'AI' }))
 
-      await waitFor(() => expect(textarea).toHaveValue(SCENARIO_PACK.systemPrompt))
+      await waitFor(() =>
+        expect(systemPromptSection().getByRole('textbox')).toHaveValue(SCENARIO_PACK.systemPrompt)
+      )
     })
 
     it('030 AC3: closing and reopening Settings fetches fresh data independently — nothing leaks from a previous session', async () => {
       vi.mocked(window.api.data.systemPrompt.get).mockResolvedValueOnce({ systemPrompt: 'First session prompt' })
-      vi.mocked(window.api.data.personas.get).mockResolvedValueOnce([])
 
       const { unmount } = render(<SettingsView />)
       await screen.findByRole('region', { name: 'System Prompt' })
@@ -770,6 +767,7 @@ describe('SettingsView', () => {
       render(<SettingsView />)
       await screen.findByRole('region', { name: 'System Prompt' })
       expect(systemPromptSection().getByRole('textbox')).toHaveValue('Second session prompt')
+      await userEvent.setup().click(screen.getByRole('button', { name: 'People' }))
       expect(await personasSection().findByText('Reopened Persona')).toBeInTheDocument()
     })
 
@@ -788,10 +786,14 @@ describe('SettingsView', () => {
       vi.mocked(window.api.data.systemPrompt.get).mockResolvedValueOnce({
         systemPrompt: SCENARIO_PACK.systemPrompt ?? ''
       })
+      await user.click(screen.getByRole('button', { name: 'Session' }))
       await user.click(scenarioPackSection().getByRole('button', { name: 'Load Scenario Pack…' }))
       await waitFor(() => expect(window.api.scenario.applyPack).toHaveBeenCalledTimes(1))
+      await user.click(screen.getByRole('button', { name: 'AI' }))
 
-      await waitFor(() => expect(textarea).toHaveValue(SCENARIO_PACK.systemPrompt))
+      await waitFor(() =>
+        expect(systemPromptSection().getByRole('textbox')).toHaveValue(SCENARIO_PACK.systemPrompt)
+      )
       expect(window.api.data.systemPrompt.set).not.toHaveBeenCalled()
     })
   })
@@ -804,8 +806,7 @@ describe('SettingsView', () => {
         filePath: '/home/trainee/my-pack.json'
       })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.savePack).toHaveBeenCalledTimes(1))
@@ -817,8 +818,7 @@ describe('SettingsView', () => {
       const user = userEvent.setup()
       vi.mocked(window.api.scenario.savePack).mockResolvedValue({ ok: false, canceled: true })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' }))
 
       await waitFor(() => expect(window.api.scenario.savePack).toHaveBeenCalledTimes(1))
@@ -833,8 +833,7 @@ describe('SettingsView', () => {
         error: 'Could not write file: EACCES'
       })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       await user.click(scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' }))
 
       expect(await scenarioPackSection().findByRole('alert')).toHaveTextContent(
@@ -849,8 +848,7 @@ describe('SettingsView', () => {
         .mockResolvedValueOnce({ ok: false, error: 'Could not write file: EACCES' })
         .mockResolvedValueOnce({ ok: true, filePath: '/home/trainee/my-pack.json' })
 
-      render(<SettingsView />)
-      await screen.findByLabelText('Provider')
+      await renderSettings('session')
       const button = scenarioPackSection().getByRole('button', { name: 'Save Scenario Pack…' })
       await user.click(button)
       await scenarioPackSection().findByRole('alert')
@@ -874,7 +872,7 @@ describe('SettingsView', () => {
     }
 
     it('offers one swatch per theme in the registry, labelled with its name and light/dark mode', async () => {
-      render(<SettingsView />)
+      await renderSettings('appearance')
 
       const group = await screen.findByRole('radiogroup', { name: 'Color scheme' })
       expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual(
@@ -885,7 +883,7 @@ describe('SettingsView', () => {
     it('marks the persisted theme as the selected one', async () => {
       vi.mocked(window.api.data.appearance.get).mockResolvedValue({ colorScheme: 'plum' })
 
-      render(<SettingsView />)
+      await renderSettings('appearance')
 
       await waitFor(() => expect(swatch('Plum (light)')).toHaveAttribute('aria-checked', 'true'))
       expect(swatch('Azure (light)')).toHaveAttribute('aria-checked', 'false')
@@ -893,7 +891,7 @@ describe('SettingsView', () => {
 
     it('choosing a swatch applies the theme to this window immediately, with no Save step', async () => {
       const user = userEvent.setup()
-      render(<SettingsView />)
+      await renderSettings('appearance')
       await screen.findByRole('radiogroup', { name: 'Color scheme' })
       expect(appearanceSection().queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 
@@ -908,7 +906,7 @@ describe('SettingsView', () => {
 
     it('persists the choice through the config API, not just local state', async () => {
       const user = userEvent.setup()
-      render(<SettingsView />)
+      await renderSettings('appearance')
       await screen.findByRole('radiogroup', { name: 'Color scheme' })
 
       await user.click(swatch('Midnight (dark)'))

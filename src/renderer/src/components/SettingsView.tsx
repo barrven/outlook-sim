@@ -18,6 +18,15 @@ const EMPTY_API_KEYS: Record<LlmProvider, string> = {
   xai: ''
 }
 
+type SettingsPage = 'ai' | 'people' | 'session' | 'appearance'
+
+const PAGES: { id: SettingsPage; label: string }[] = [
+  { id: 'ai', label: 'AI' },
+  { id: 'people', label: 'People' },
+  { id: 'session', label: 'Session' },
+  { id: 'appearance', label: 'Appearance' }
+]
+
 interface SettingsViewProps {
   onClose?: () => void
   onFreePlayStarted?: () => void
@@ -58,6 +67,7 @@ function SettingsView({ onClose, onFreePlayStarted, onScenarioPackLoaded }: Sett
   const [personasReloadKey, setPersonasReloadKey] = useState(0)
 
   const [loaded, setLoaded] = useState(false)
+  const [page, setPage] = useState<SettingsPage>('ai')
 
   useEffect(() => {
     let cancelled = false
@@ -200,7 +210,23 @@ function SettingsView({ onClose, onFreePlayStarted, onScenarioPackLoaded }: Sett
   return (
     <div className="settings-view">
       {header}
-      <div className="settings-view-scroll">
+      <div className="settings-view-main">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {PAGES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`settings-nav-item${option.id === page ? ' active' : ''}`}
+              aria-current={option.id === page ? 'page' : undefined}
+              onClick={() => setPage(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-view-scroll">
+        {page === 'ai' && (
+          <>
         <section className="settings-section" aria-label="LLM Provider">
           <h2 className="settings-section-header">LLM Provider</h2>
           <div className="settings-section-body">
@@ -284,6 +310,32 @@ function SettingsView({ onClose, onFreePlayStarted, onScenarioPackLoaded }: Sett
           </div>
         </section>
 
+        <section className="settings-section" aria-label="System Prompt">
+          <h2 className="settings-section-header">System Prompt</h2>
+          <div className="settings-section-body">
+            <textarea
+              className="settings-system-prompt"
+              aria-label="System Prompt"
+              placeholder="Domain, goals, tone, and rules for this simulation…"
+              value={systemPrompt}
+              onChange={(event) => {
+                setSystemPrompt(event.target.value)
+                setSystemPromptJustSaved(false)
+              }}
+            />
+            <div className="settings-view-actions">
+              <button type="button" onClick={handleSaveSystemPrompt}>
+                Save
+              </button>
+              {systemPromptJustSaved && <span className="settings-view-saved">Saved</span>}
+            </div>
+          </div>
+        </section>
+          </>
+        )}
+
+        {page === 'people' && (
+          <>
         <section className="settings-section" aria-label="Trainee Identity">
           <h2 className="settings-section-header">Trainee Identity</h2>
           <div className="settings-section-body">
@@ -359,59 +411,12 @@ function SettingsView({ onClose, onFreePlayStarted, onScenarioPackLoaded }: Sett
           </div>
         </section>
 
-        <section className="settings-section" aria-label="System Prompt">
-          <h2 className="settings-section-header">System Prompt</h2>
-          <div className="settings-section-body">
-            <textarea
-              className="settings-system-prompt"
-              aria-label="System Prompt"
-              placeholder="Domain, goals, tone, and rules for this simulation…"
-              value={systemPrompt}
-              onChange={(event) => {
-                setSystemPrompt(event.target.value)
-                setSystemPromptJustSaved(false)
-              }}
-            />
-            <div className="settings-view-actions">
-              <button type="button" onClick={handleSaveSystemPrompt}>
-                Save
-              </button>
-              {systemPromptJustSaved && <span className="settings-view-saved">Saved</span>}
-            </div>
-          </div>
-        </section>
-
-        <section className="settings-section" aria-label="Appearance">
-          <h2 className="settings-section-header">Appearance</h2>
-          <div className="settings-section-body">
-            <div className="theme-picker" role="radiogroup" aria-label="Color scheme">
-              {THEMES.map((theme) => (
-                <button
-                  key={theme.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme.id === colorScheme}
-                  aria-label={`${theme.label} (${theme.mode})`}
-                  className="theme-swatch"
-                  onClick={() => handleChangeColorScheme(theme.id)}
-                >
-                  <span className="theme-swatch-preview" style={{ background: theme.seeds.canvas }}>
-                    <span className="theme-swatch-pane" style={{ background: theme.seeds.surface }} />
-                    <span className="theme-swatch-dot" style={{ background: theme.seeds.accent }} />
-                    <span className="theme-swatch-dot" style={{ background: theme.seeds.text }} />
-                  </span>
-                  <span className="theme-swatch-label">
-                    {theme.label}
-                    <span className="theme-swatch-mode">{theme.mode === 'dark' ? 'Dark' : 'Light'}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
         <PersonasSettings reloadKey={personasReloadKey} />
+          </>
+        )}
 
+        {page === 'session' && (
+          <>
         <section className="settings-section" aria-label="Session">
           <h2 className="settings-section-header">Session</h2>
           <div className="settings-section-body">
@@ -467,6 +472,42 @@ function SettingsView({ onClose, onFreePlayStarted, onScenarioPackLoaded }: Sett
             </div>
           </div>
         </section>
+          </>
+        )}
+
+        {page === 'appearance' && (
+          <>
+        <section className="settings-section" aria-label="Appearance">
+          <h2 className="settings-section-header">Appearance</h2>
+          <div className="settings-section-body">
+            <div className="theme-picker" role="radiogroup" aria-label="Color scheme">
+              {THEMES.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme.id === colorScheme}
+                  aria-label={`${theme.label} (${theme.mode})`}
+                  className="theme-swatch"
+                  onClick={() => handleChangeColorScheme(theme.id)}
+                >
+                  <span className="theme-swatch-preview" style={{ background: theme.seeds.canvas }}>
+                    <span className="theme-swatch-pane" style={{ background: theme.seeds.surface }} />
+                    <span className="theme-swatch-dot" style={{ background: theme.seeds.accent }} />
+                    <span className="theme-swatch-dot" style={{ background: theme.seeds.text }} />
+                  </span>
+                  <span className="theme-swatch-label">
+                    {theme.label}
+                    <span className="theme-swatch-mode">{theme.mode === 'dark' ? 'Dark' : 'Light'}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+          </>
+        )}
+        </div>
       </div>
     </div>
   )

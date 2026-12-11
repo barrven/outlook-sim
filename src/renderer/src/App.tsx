@@ -187,8 +187,8 @@ function App(): ReactElement {
     setViewTabActive(true)
   }
 
-  function handleToggleTasksPanel(): void {
-    setShowTasksPanel((prev) => !prev)
+  function handleTasksPanelChange(show: boolean): void {
+    setShowTasksPanel(show)
   }
 
   function handleEditDraft(message: MailMessage): void {
@@ -310,7 +310,7 @@ function App(): ReactElement {
         onSelectHomeTab={handleSelectHomeTab}
         onSelectGhostPracticeTab={handleSelectGhostPracticeTab}
         onSelectViewTab={handleSelectViewTab}
-        onToggleTasksPanel={handleToggleTasksPanel}
+        onTasksPanelChange={handleTasksPanelChange}
         onOpenSettings={() => setShowSettings(true)}
         onNewEmail={() => window.api.compose.open()}
         onDelete={canDeleteSelected ? handleRibbonDelete : undefined}

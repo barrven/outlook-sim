@@ -408,8 +408,8 @@ function GhostPracticeView(): ReactElement {
   return (
     <div className="gp-view">
       <div className="gp-view-header">
-        <h2 className="gp-view-title">Ghost Practice</h2>
-        <div className="gp-tabs" role="tablist" aria-label="Ghost Practice pages">
+        <h2 className="gp-view-title">File tracker</h2>
+        <div className="gp-tabs" role="tablist" aria-label="File tracker pages">
           {PAGES.map((entry) => (
             <button
               key={entry.id}

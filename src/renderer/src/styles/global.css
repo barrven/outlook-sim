@@ -181,17 +181,54 @@
   border-top: 1px solid var(--border);
 }
 
-.file-menu-about {
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Dimmed scrim from the theme's text color (no color literals allowed). */
+.modal-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  opacity: 0.35;
+}
+
+.modal-dialog {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px 12px 8px;
-  font-size: 12px;
+  gap: 8px;
+  min-width: 320px;
+  max-width: 90vw;
+  padding: 20px 24px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
   color: var(--text);
 }
 
-.file-menu-about a {
+.modal-dialog a {
   color: var(--accent);
+}
+
+.modal-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 
 .ribbon-actions {
@@ -614,7 +651,44 @@
   color: var(--text);
 }
 
+.settings-view-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.settings-nav {
+  display: flex;
+  flex: 0 0 170px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-right: 1px solid var(--border);
+}
+
+.settings-nav-item {
+  padding: 8px 12px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-nav-item:hover {
+  background: var(--hover-bg);
+}
+
+.settings-nav-item.active {
+  background: var(--selected-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .settings-view-scroll {
+  flex: 1 1 auto;
   overflow-y: auto;
   min-height: 0;
 }

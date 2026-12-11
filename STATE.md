@@ -22,6 +22,11 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-11 — UI polish at the user's direct request (outside the feature
+  chain): Ghost Practice tab renamed "File tracker"; Settings split into
+  AI / People / Session / Appearance sub-menu pages; File > About is now a
+  centered modal; View > Tasks is an On/Off dropdown like Reading Pane.
+  tsc + 977/977 tests pass; not checked visually in the running app.
 - 2026-11-11 — feature 069 (modern visual style + registry-based theme
   system) implemented, tested and validated in one pass at the user's
   direct request; committed as 28f41f3. Departs from Core Requirement 2 (classic,
