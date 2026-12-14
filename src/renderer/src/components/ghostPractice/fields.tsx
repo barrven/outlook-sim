@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Persona } from '../../../../shared/data-types'
 import {
-  addYears,
+  deriveDate,
   formatMoney,
   gpNumber,
   type GpAdmin,
@@ -72,8 +72,9 @@ export function initialDraft(fields: GpField[], ctx: GpContext): GpDraft {
     }
   }
   for (const field of fields) {
-    if (field.plusYearsFrom) {
-      draft[field.key] = addYears(String(draft[field.plusYearsFrom.field]), field.plusYearsFrom.years)
+    if (field.derivedFrom) {
+      const derived = deriveDate(field.derivedFrom, draft)
+      if (derived) draft[field.key] = derived
     }
   }
   return draft
@@ -92,10 +93,14 @@ export function applyDraftChange(
 ): GpDraft {
   const next: GpDraft = { ...draft, [key]: value }
   for (const field of fields) {
-    if (field.plusYearsFrom?.field === key) {
-      const previousDerived = addYears(String(draft[key]), field.plusYearsFrom.years)
+    // A default date follows its source date and any `when` field, e.g. an
+    // OCF-1's due date appears once its status becomes Received.
+    const rule = field.derivedFrom
+    if (rule && field.key !== key && (rule.field === key || (rule.when && key in rule.when))) {
+      const previousDerived = deriveDate(rule, draft)
       if (draft[field.key] === '' || draft[field.key] === previousDerived) {
-        next[field.key] = addYears(String(value), field.plusYearsFrom.years)
+        const derived = deriveDate(rule, next)
+        if (derived || draft[field.key] === previousDerived) next[field.key] = derived
       }
     }
     if (field.default === 'currentUserRate' && key === 'user') {
@@ -184,6 +189,7 @@ export function GpFieldInput({ field, value, idPrefix, ctx, documents, onChange 
     <div className={`gp-field${field.type === 'textarea' ? ' gp-field-wide' : ''}`}>
       <label htmlFor={id}>{field.label}</label>
       {input}
+      {field.hint && <span className="gp-field-hint">{field.hint}</span>}
     </div>
   )
 }

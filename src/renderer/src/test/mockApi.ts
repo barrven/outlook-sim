@@ -126,6 +126,9 @@ export function createMockApi(): Window['api'] {
       admin: {
         get: vi.fn().mockResolvedValue(DEFAULT_GP_ADMIN),
         set: vi.fn().mockResolvedValue(undefined)
+      },
+      letters: {
+        createEmailDraft: vi.fn().mockResolvedValue('draft-1')
       }
     },
     compose: {

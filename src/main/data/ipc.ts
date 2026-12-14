@@ -29,7 +29,9 @@ import type {
   NewGpMatter,
   NewGpRecord
 } from '../../shared/ghostPractice'
+import type { LetterEmailDraftInput } from '../../shared/letterTemplates'
 import { generateText } from '../llm/client'
+import { writeGeneratedAttachment } from '../llm/generatedAttachment'
 import { generatePersonas } from '../llm/generatePersonas'
 import { generatePersonaReply } from '../llm/personaReply'
 import { attemptUnsolicitedMail } from '../llm/scheduler'
@@ -178,6 +180,28 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
 
   ipcMain.handle('gp:admin:get', () => db.getGpAdmin())
   ipcMain.handle('gp:admin:set', (_event, admin: GpAdmin) => db.setGpAdmin(admin))
+
+  // LATER-02: a letter built on a file goes out as an email draft with the
+  // letter attached as an HTML file, the same way LLM-generated documents
+  // are attached (feature 065), so it can be previewed and opened.
+  ipcMain.handle('gp:letters:createEmailDraft', (_event, input: LetterEmailDraftInput): string => {
+    const identity = config.getIdentity()
+    const attachment = writeGeneratedAttachment(userDataDir, input.filename, input.markdown)
+    const draft = db.createMessage({
+      folderId: 'drafts',
+      subject: input.subject,
+      body: input.body,
+      fromName: identity.displayName,
+      fromEmail: identity.fromEmail,
+      toName: input.toName,
+      toEmail: input.toEmail,
+      timestamp: clock.now(),
+      isRead: true,
+      attachments: [attachment]
+    })
+    broadcastMessagesChanged()
+    return draft.id
+  })
 
   ipcMain.handle('db:tasks:list', () => db.listTasks())
   ipcMain.handle('db:tasks:get', (_event, id: string) => db.getTask(id))

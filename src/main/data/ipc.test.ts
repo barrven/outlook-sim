@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'fs'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -94,7 +94,8 @@ describe('registerDataIpcHandlers', () => {
         'gp:documents:delete',
         'gp:admin:get',
         'gp:admin:set',
-                'db:tasks:list',
+        'gp:letters:createEmailDraft',
+        'db:tasks:list',
         'db:tasks:get',
         'db:tasks:create',
         'db:tasks:update',
@@ -201,6 +202,23 @@ describe('registerDataIpcHandlers', () => {
     handlers.get('gp:matters:delete')!(fakeEvent, created.id)
     expect(handlers.get('gp:matters:list')!(fakeEvent)).toEqual([])
     expect(handlers.get('gp:folders:list')!(fakeEvent, created.id)).toEqual([])
+  })
+
+  it('073: a letter becomes an email draft with the letter attached as an HTML file', () => {
+    const draftId = handlers.get('gp:letters:createEmailDraft')!(fakeEvent, {
+      filename: '2026-03-01 Letter - Notice of representation',
+      markdown: '**Re: Ana Rivera**',
+      toName: 'Ann Adjuster',
+      toEmail: 'ann@insurer.example',
+      subject: 'Notice of representation',
+      body: 'Please see attached.'
+    }) as string
+    const draft = handlers.get('db:messages:get')!(fakeEvent, draftId) as MailMessage
+    expect(draft).toMatchObject({ folderId: 'drafts', toEmail: 'ann@insurer.example', subject: 'Notice of representation', isRead: true })
+    expect(draft.attachments).toHaveLength(1)
+    expect(draft.attachments[0].filename).toMatch(/\.html$/)
+    expect(draft.attachments[0].extractedText).toBe('**Re: Ana Rivera**')
+    expect(readFileSync(draft.attachments[0].path!, 'utf-8')).toContain('<strong>Re: Ana Rivera</strong>')
   })
 
   it('071: File tracker deadlines follow the file onto the calendar through the record and matter handlers', () => {

@@ -71,6 +71,7 @@
 | 070 | Mail — file an email to a File tracker matter in one click | accept | high | 070-file-email-to-matter.md |
 | 071 | Calendar — File tracker deadlines appear as calendar deadlines with reminders | accept | high | 071-file-tracker-deadlines-on-calendar.md |
 | 072 | LLM mail — adjusters, clinics and other file contacts write about real File tracker work | accept | medium | 072-matter-aware-unsolicited-mail.md |
+| 073 | File tracker — SABS default deadline dates and letter templates | accept | medium | 073-default-deadlines-and-letters.md |
 | 050 | Settings — Persona editor opens inline under the edited persona | done | low | 050-persona-editor-inline-placement.md |
 | 051 | Settings — Persona editor's Client checkbox left-aligned | done | low | 051-persona-editor-checkbox-alignment.md |
 | 052 | Settings — spacing between Scenario Pack Load and Save sections | done | low | 052-scenario-pack-load-save-spacing.md |

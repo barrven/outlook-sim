@@ -22,6 +22,10 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-14 — feature 073 (SABS default deadline dates + letter
+  templates) implemented, tested and validated in one pass at the user's
+  direct request. lint, typecheck, 1027/1027; checked in the running app.
+  Features 068-073 all await `accept`; retro for iteration 3 still owed.
 - 2026-12-14 — feature 072 (matter-aware persona mail) implemented,
   tested and validated in one pass at the user's direct request. lint,
   typecheck, 1011/1011. Generated mail not checked against a live LLM.

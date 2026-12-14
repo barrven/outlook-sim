@@ -2694,3 +2694,41 @@
 .file-to-matter-actions {
   gap: 8px;
 }
+
+/* Where a default date comes from (LATER-05), under the field. */
+.gp-field-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* New letter dialog (LATER-02). */
+.gp-letter-dialog {
+  width: min(720px, 90vw);
+}
+
+.gp-letter-row {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.gp-letter-row select {
+  min-width: 0;
+}
+
+.gp-letter-text {
+  min-height: 320px;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  resize: vertical;
+}
+
+.gp-letter-note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.gp-letter-actions {
+  gap: 8px;
+}
