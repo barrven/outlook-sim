@@ -19,6 +19,7 @@ import {
 } from './data/ipc'
 import { validatePersonasFile } from './data/personasFile'
 import { ReminderScheduler } from './data/reminderScheduler'
+import { syncDeadlinesToCalendar } from './data/deadlineCalendarSync'
 import { ScenarioMailScheduler } from './data/scenarioMailScheduler'
 import { buildScenarioPack, validateScenarioPack } from './data/scenarioPack'
 import { extractAttachmentText } from './llm/attachmentExtraction'
@@ -37,6 +38,9 @@ app.whenReady().then(() => {
   const configStore = new ConfigStore(userDataDir)
   const simClock = new SimClock(userDataDir)
   registerDataIpcHandlers(mailDb, configStore, simClock, userDataDir)
+  // Feature 071: catch the calendar up with File tracker deadlines that
+  // predate this feature or changed while the app was closed.
+  syncDeadlinesToCalendar(mailDb, simClock.now())
 
   const scheduler = new UnsolicitedMailScheduler(
     mailDb,

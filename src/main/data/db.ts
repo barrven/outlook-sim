@@ -116,6 +116,14 @@ CREATE TABLE IF NOT EXISTS gp_documents (
 
 CREATE INDEX IF NOT EXISTS idx_gp_documents_matter_id ON gp_documents(matter_id);
 
+-- Which calendar item mirrors which File tracker deadline (feature 071).
+-- A side table rather than a calendar_items column, so calendar items keep
+-- their shape; the File tracker record is the source of truth.
+CREATE TABLE IF NOT EXISTS gp_calendar_links (
+  record_id TEXT PRIMARY KEY,
+  calendar_item_id TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS gp_admin (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   data TEXT NOT NULL
@@ -886,7 +894,11 @@ export class MailDb {
   hasMailboxOrCalendarData(): boolean {
     const messageCount = this.db.prepare('SELECT COUNT(*) as count FROM messages').get() as { count: number }
     if (messageCount.count > 0) return true
-    const calendarCount = this.db.prepare('SELECT COUNT(*) as count FROM calendar_items').get() as {
+    // File tracker deadlines mirrored onto the calendar (feature 071) are
+    // not the trainee's own calendar data and come back on their own.
+    const calendarCount = this.db
+      .prepare('SELECT COUNT(*) as count FROM calendar_items WHERE id NOT IN (SELECT calendar_item_id FROM gp_calendar_links)')
+      .get() as {
       count: number
     }
     return calendarCount.count > 0
@@ -895,5 +907,28 @@ export class MailDb {
   resetMailboxAndCalendar(): void {
     this.db.exec('DELETE FROM messages')
     this.db.exec('DELETE FROM calendar_items')
+    this.db.exec('DELETE FROM gp_calendar_links')
+  }
+
+  // File tracker deadline ↔ calendar item links (feature 071)
+
+  listGpCalendarLinks(): { recordId: string; calendarItemId: string }[] {
+    const rows = this.db.prepare('SELECT record_id, calendar_item_id FROM gp_calendar_links').all() as {
+      record_id: string
+      calendar_item_id: string
+    }[]
+    return rows.map((row) => ({ recordId: row.record_id, calendarItemId: row.calendar_item_id }))
+  }
+
+  setGpCalendarLink(recordId: string, calendarItemId: string): void {
+    this.db
+      .prepare(
+        'INSERT INTO gp_calendar_links (record_id, calendar_item_id) VALUES (?, ?) ON CONFLICT(record_id) DO UPDATE SET calendar_item_id = excluded.calendar_item_id'
+      )
+      .run(recordId, calendarItemId)
+  }
+
+  deleteGpCalendarLink(recordId: string): void {
+    this.db.prepare('DELETE FROM gp_calendar_links WHERE record_id = ?').run(recordId)
   }
 }

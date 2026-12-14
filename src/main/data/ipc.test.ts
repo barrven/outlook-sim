@@ -203,6 +203,29 @@ describe('registerDataIpcHandlers', () => {
     expect(handlers.get('gp:folders:list')!(fakeEvent, created.id)).toEqual([])
   })
 
+  it('071: File tracker deadlines follow the file onto the calendar through the record and matter handlers', () => {
+    const matter = handlers.get('gp:matters:create')!(fakeEvent, { clientName: 'Rivera, Ana' }) as GpMatter
+    const task = handlers.get('gp:records:create')!(fakeEvent, {
+      matterId: matter.id,
+      kind: 'task',
+      data: { text: 'Send OCF-1', dueDate: '2099-01-15' }
+    }) as { id: string }
+    const titles = (): string[] => (handlers.get('db:calendarItems:list')!(fakeEvent) as { title: string }[]).map((item) => item.title)
+    expect(titles()).toEqual([`Task: Send OCF-1 (${matter.matterNumber} Rivera, Ana)`])
+
+    handlers.get('gp:records:update')!(fakeEvent, task.id, { done: true })
+    expect(titles()).toEqual([])
+
+    handlers.get('gp:records:update')!(fakeEvent, task.id, { done: false })
+    handlers.get('gp:matters:update')!(fakeEvent, matter.id, { status: 'closed' })
+    expect(titles()).toEqual([])
+
+    handlers.get('gp:matters:update')!(fakeEvent, matter.id, { status: 'benefits' })
+    expect(titles()).toHaveLength(1)
+    handlers.get('gp:matters:delete')!(fakeEvent, matter.id)
+    expect(titles()).toEqual([])
+  })
+
   it('Ghost Practice: records are listed per matter or across all, and an update merges and marks the edit', () => {
     const matter = handlers.get('gp:matters:create')!(fakeEvent, { clientName: 'Rivera, Ana' }) as GpMatter
     const other = handlers.get('gp:matters:create')!(fakeEvent, { clientName: 'Doe, John' }) as GpMatter

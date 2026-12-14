@@ -34,6 +34,7 @@ import { generatePersonas } from '../llm/generatePersonas'
 import { generatePersonaReply } from '../llm/personaReply'
 import { attemptUnsolicitedMail } from '../llm/scheduler'
 import { applyScenarioPack } from './scenarioPack'
+import { syncDeadlinesToCalendar } from './deadlineCalendarSync'
 import type { SimClock } from './clock'
 import type { ConfigStore } from './config'
 import type { MailDb } from './db'
@@ -129,17 +130,37 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
   ipcMain.handle('gp:matters:create', (_event, matter: NewGpMatter) =>
     db.createGpMatter({ ...matter, createdAt: clock.now() })
   )
-  ipcMain.handle('gp:matters:update', (_event, id: string, patch: GpMatterPatch) => db.updateGpMatter(id, patch))
-  ipcMain.handle('gp:matters:delete', (_event, id: string) => db.deleteGpMatter(id))
+  // Feature 071: after any change that can move a deadline, bring the
+  // calendar's mirrored deadline items back in line with the files.
+  function syncDeadlines(): void {
+    if (syncDeadlinesToCalendar(db, clock.now())) broadcastCalendarItemsChanged()
+  }
+
+  ipcMain.handle('gp:matters:update', (_event, id: string, patch: GpMatterPatch) => {
+    const result = db.updateGpMatter(id, patch)
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:matters:delete', (_event, id: string) => {
+    db.deleteGpMatter(id)
+    syncDeadlines()
+  })
 
   ipcMain.handle('gp:records:list', (_event, matterId?: string) => db.listGpRecords(matterId))
-  ipcMain.handle('gp:records:create', (_event, record: NewGpRecord) =>
-    db.createGpRecord({ ...record, createdAt: clock.now() })
-  )
-  ipcMain.handle('gp:records:update', (_event, id: string, data: GpRecordData) =>
-    db.updateGpRecord(id, data, clock.now())
-  )
-  ipcMain.handle('gp:records:delete', (_event, id: string) => db.deleteGpRecord(id))
+  ipcMain.handle('gp:records:create', (_event, record: NewGpRecord) => {
+    const result = db.createGpRecord({ ...record, createdAt: clock.now() })
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:records:update', (_event, id: string, data: GpRecordData) => {
+    const result = db.updateGpRecord(id, data, clock.now())
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:records:delete', (_event, id: string) => {
+    db.deleteGpRecord(id)
+    syncDeadlines()
+  })
 
   ipcMain.handle('gp:folders:list', (_event, matterId: string) => db.listGpFolders(matterId))
   ipcMain.handle('gp:folders:create', (_event, folder: NewGpFolder) => db.createGpFolder(folder))
@@ -233,7 +254,9 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
       return { ok: false, needsConfirmation: true }
     }
     db.resetMailboxAndCalendar()
+    syncDeadlinesToCalendar(db, clock.now())
     broadcastMessagesChanged()
+    broadcastCalendarItemsChanged()
     return { ok: true }
   })
 
@@ -244,7 +267,9 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
         return { ok: false, needsConfirmation: true }
       }
       applyScenarioPack(db, config, clock, pack)
+      syncDeadlinesToCalendar(db, clock.now())
       broadcastMessagesChanged()
+      broadcastCalendarItemsChanged()
       return { ok: true }
     }
   )
