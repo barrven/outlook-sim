@@ -13,10 +13,12 @@
 | ID | Title | Status | Related feature | Fixed | File |
 |----|-------|--------|------------------|-------|------|
 | B001 | Settings screen had no way to close | fixed | features/010-settings-provider-model-api-key.md | 2026-09-11 | #b001-settings-screen-had-no-way-to-close |
-| B002 | Sent items are marked unread | open | | | #b002-sent-items-are-marked-unread |
-| B003 | Persona replies don't include the email chain | open | | | #b003-persona-replies-dont-include-the-email-chain |
-| B004 | Sent emails don't show attachments in Sent Items | open | | | #b004-sent-emails-dont-show-attachments-in-sent-items |
-| B005 | Form fields and dropdown menus don't recolor in dark mode | open | features/060-dark-color-scheme.md | | #b005-form-fields-and-dropdowns-unreadable-in-dark-mode |
+| B002 | Sent items are marked unread | fixed | features/023-fix-sent-mail-marked-read.md | 2026-09-14 | #b002-sent-items-are-marked-unread |
+| B003 | Persona replies don't include the email chain | fixed | features/024-fix-persona-reply-quotes-thread.md | 2026-09-14 | #b003-persona-replies-dont-include-the-email-chain |
+| B004 | Sent emails don't show attachments in Sent Items | fixed | features/025-fix-sent-attachments-dropped.md | 2026-09-14 | #b004-sent-emails-dont-show-attachments-in-sent-items |
+| B005 | Form fields and dropdown menus don't recolor in dark mode | fixed | features/060-dark-color-scheme.md, features/069-modern-theme-system.md | 2026-11-11 | #b005-form-fields-and-dropdowns-unreadable-in-dark-mode |
+
+| B006 | Message list shows a horizontal scrollbar and clips the flag | fixed | features/054-flagged-row-styling.md | 2026-12-14 | #b006-message-list-shows-a-horizontal-scrollbar-and-clips-the-flag |
 
 <!-- Status values: open | fixed | wontfix -->
 
@@ -44,7 +46,9 @@ what else changes later.
 ## B002 — Sent items are marked unread
 
 **Reported:** 2026-09-12
-**Status:** open
+**Status:** fixed
+
+Fixed by feature 023 (sent mail is created already read).
 
 Emails sent by the trainee land in Sent Items marked as unread. Since the
 trainee is the one who sent them, they should be created as already read —
@@ -57,7 +61,9 @@ always defaulting `isRead: false` regardless of destination folder.
 ## B003 — Persona replies don't include the email chain
 
 **Reported:** 2026-09-12
-**Status:** open
+**Status:** fixed
+
+Fixed by feature 024 (persona replies quote the prior chain).
 
 When a persona replies to an email, the reply body doesn't include the
 prior message(s) in the thread (no quoted history), unlike real email
@@ -68,7 +74,9 @@ clients which append the chain the new message is replying to.
 ## B004 — Sent emails don't show attachments in Sent Items
 
 **Reported:** 2026-09-12
-**Status:** open
+**Status:** fixed
+
+Fixed by feature 025 (attachments persist on the Sent Items copy).
 
 Composing an email with an attachment and sending it drops the attachment
 from the copy that lands in Sent Items — reopening the sent message shows
@@ -83,7 +91,9 @@ Items copy) or in `ReadingPane.tsx`'s attachment display for sent mail.
 ## B005 — Form fields and dropdown menus don't recolor in dark mode
 
 **Reported:** 2026-09-18
-**Status:** open
+**Status:** fixed
+
+Fixed by feature 069: `base.css` styles every input, select and textarea from theme tokens, and `applyTheme()` sets `color-scheme` so native pickers follow dark themes. Checked in the running app on 2026-12-14 in Graphite (Compose, Settings, File tracker filters).
 
 Throughout the app, `<input>`, `<textarea>`, and `<select>` elements
 (form fields and dropdown menus) don't pick up the dark color scheme —
@@ -92,5 +102,20 @@ active (feature 060), making them unreadable against the rest of the
 now-dark UI. Likely these elements aren't using the `--*` color tokens
 defined per-scheme in `global.css` (or are relying on unstyled browser
 defaults), so they don't shift when the scheme variable set changes.
+
+**Files:** `src/renderer/src/styles/global.css`
+
+## B006 — Message list shows a horizontal scrollbar and clips the flag
+
+**Reported:** 2026-12-14
+**Fixed:** 2026-12-14
+**Status:** fixed
+
+Every message row was 2px wider than the list, so the list always showed a
+horizontal scrollbar and the flag icon was cut off at the right edge. The
+flag button was 28px wide but still had the default button padding, so the
+20px flag glyph (feature 054) overflowed it.
+
+**Fix:** `.message-list-flag-btn` is now 32px wide with no padding.
 
 **Files:** `src/renderer/src/styles/global.css`

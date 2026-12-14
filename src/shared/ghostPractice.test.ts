@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addBusinessDays,
+  addDays,
   addYears,
+  deriveDate,
   BLANK_GP_MATTER_FIELDS,
   DEFAULT_GP_FOLDERS,
   formatMoney,
@@ -198,7 +201,7 @@ describe('definitions', () => {
 
   it('WRK-07: the denial limitation date derives from the date received plus two years', () => {
     const field = GP_RECORD_FIELDS.denial.find((candidate) => candidate.key === 'limitationDate')
-    expect(field?.plusYearsFrom).toEqual({ field: 'dateReceived', years: 2 })
+    expect(field?.derivedFrom).toEqual({ field: 'dateReceived', years: 2 })
   })
 
   it('every record kind has uniquely-keyed fields, starting with one that names the row', () => {
@@ -207,5 +210,49 @@ describe('definitions', () => {
       expect(new Set(keys).size).toBe(keys.length)
       expect(fields[0].type).not.toBe('checkbox')
     }
+  })
+})
+
+describe('default deadline dates (073)', () => {
+  it('adds calendar days across month and year ends', () => {
+    expect(addDays('2026-12-20', 30)).toBe('2027-01-19')
+    expect(addDays('2028-02-15', 30)).toBe('2028-03-16')
+    expect(addDays('', 30)).toBe('')
+  })
+
+  it('adds business days, skipping weekends only', () => {
+    expect(addBusinessDays('2026-12-14', 10)).toBe('2026-12-28') // Monday → Monday two weeks on
+    expect(addBusinessDays('2026-12-18', 1)).toBe('2026-12-21') // Friday → Monday
+    expect(addBusinessDays('2026-12-19', 1)).toBe('2026-12-21') // Saturday → Monday
+    expect(addBusinessDays('nope', 10)).toBe('')
+  })
+
+  it('derives a date only while every when-condition holds', () => {
+    const rule = { field: 'date', days: 30, when: { form: 'OCF-1', status: 'Received' } }
+    expect(deriveDate(rule, { date: '2026-03-01', form: 'OCF-1', status: 'Received' })).toBe('2026-03-31')
+    expect(deriveDate(rule, { date: '2026-03-01', form: 'OCF-1', status: 'Requested' })).toBe('')
+    expect(deriveDate(rule, { date: '2026-03-01', form: 'OCF-3', status: 'Received' })).toBe('')
+    expect(deriveDate({ field: 'd', years: 2 }, { d: '2026-03-01' })).toBe('2028-03-01')
+  })
+
+  it('wires the SABS defaults onto the form, plan and insurer-event fields', () => {
+    const rule = (kind: GpRecordKind, key: string) => GP_RECORD_FIELDS[kind].find((field) => field.key === key)?.derivedFrom
+    expect(rule('form', 'dueDate')).toEqual({ field: 'date', days: 30, when: { form: 'OCF-1', status: 'Received' } })
+    expect(rule('plan', 'responseDue')).toEqual({ field: 'dateSubmitted', businessDays: 10 })
+    expect(rule('insurerEvent', 'date')).toEqual({ field: 'received', businessDays: 10, when: { type: 's. 33 request' } })
+  })
+
+  it('puts unsubmitted forms with a due date and pending plans in the diary', () => {
+    const deadlines = matterDeadlines([
+      record('form', { form: 'OCF-1', status: 'Received', dueDate: '2026-04-01' }),
+      record('form', { form: 'OCF-1', status: 'Submitted', dueDate: '2026-04-02' }),
+      record('form', { form: 'OCF-3', status: 'Requested', dueDate: '' }),
+      record('plan', { clinic: 'Spine Rehab', planType: 'OCF-18', status: 'Pending', responseDue: '2026-04-03' }),
+      record('plan', { clinic: 'Spine Rehab', planType: 'OCF-18', status: 'Approved', responseDue: '2026-04-04' })
+    ])
+    expect(deadlines.map((deadline) => [deadline.date, deadline.label])).toEqual([
+      ['2026-04-01', 'Submit OCF-1'],
+      ['2026-04-03', 'Insurer response due: OCF-18 (Spine Rehab)']
+    ])
   })
 })

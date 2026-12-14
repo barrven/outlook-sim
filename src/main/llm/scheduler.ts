@@ -1,6 +1,7 @@
 import type { GenerateUnsolicitedMailResult, Persona, TraineeIdentity } from '../../shared/data-types'
+import { toDateString } from '../../shared/ghostPractice'
 import { generateText } from './client'
-import { buildMatterContextPrompt } from './matterContext'
+import { buildMatterContextPrompt, mattersForPersona } from './matterContext'
 import { ATTACHMENT_PROMPT_INSTRUCTION, extractAttachmentBlocks, writeGeneratedAttachment } from './generatedAttachment'
 import type { SimClock } from '../data/clock'
 import type { ConfigStore } from '../data/config'
@@ -20,9 +21,16 @@ function randomIntervalMs(): number {
   return MIN_INTERVAL_SIM_MS + Math.random() * (MAX_INTERVAL_SIM_MS - MIN_INTERVAL_SIM_MS)
 }
 
-function pickPersona(personas: Persona[]): Persona | undefined {
+// Feature 072: two times in three, when anyone is on an open File tracker
+// matter (client, adjuster or contact), the sender is one of them, so most
+// unsolicited mail is real file work rather than general chatter.
+export const MATTER_PERSONA_SHARE = 2 / 3
+
+export function pickPersona(personas: Persona[], onOpenMatter: Set<string>, random = Math.random): Persona | undefined {
   if (personas.length === 0) return undefined
-  return personas[Math.floor(Math.random() * personas.length)]
+  const tied = personas.filter((persona) => onOpenMatter.has(persona.id))
+  const pool = tied.length > 0 && random() < MATTER_PERSONA_SHARE ? tied : personas
+  return pool[Math.floor(random() * pool.length)]
 }
 
 function buildSystemPrompt(
@@ -81,7 +89,7 @@ function buildContextPrompt(db: MailDb, clock: SimClock, persona: Persona, ident
         .join('\n')
     : 'No upcoming calendar deadlines or events.'
 
-  return `Recent correspondence with this persona:\n${mailboxSection}\n\nUpcoming calendar deadlines/events:\n${calendarSection}`
+  return `Today's date: ${toDateString(now)}\n\nRecent correspondence with this persona:\n${mailboxSection}\n\nUpcoming calendar deadlines/events:\n${calendarSection}`
 }
 
 function parseSubjectAndBody(text: string): { subject: string; body: string } | null {
@@ -106,14 +114,22 @@ export async function generateUnsolicitedMail(
   clock: SimClock,
   userDataDir: string
 ): Promise<GenerateUnsolicitedMailResult> {
-  const persona = pickPersona(config.getPersonas())
+  const personas = config.getPersonas()
+  const onOpenMatter = new Set(
+    personas
+      .filter((candidate) =>
+        mattersForPersona(db, candidate).some(({ matter }) => matter.status !== 'closed')
+      )
+      .map((candidate) => candidate.id)
+  )
+  const persona = pickPersona(personas, onOpenMatter)
   if (!persona) {
     return { ok: true, sent: false }
   }
 
   const identity = config.getIdentity()
   const { systemPrompt } = config.getSystemPrompt()
-  const matterContext = buildMatterContextPrompt(db, persona.id)
+  const matterContext = buildMatterContextPrompt(db, persona)
 
   const result = await generateText(config.getSettings(), {
     systemPrompt: buildSystemPrompt(systemPrompt, persona, identity, matterContext),

@@ -414,7 +414,7 @@ function MatterView({ matter, records, ctx, onChanged, onBack, onDeleted }: Matt
           </RecordSection>
         )
       case 'Documents':
-        return <DocumentsTab matterId={matter.id} documents={documents} ctx={ctx} onChanged={reloadDocuments} />
+        return <DocumentsTab matterId={matter.id} matter={matter} documents={documents} ctx={ctx} onChanged={reloadDocuments} />
       case 'Log':
         return <RecordSection {...sectionProps} title="Activity log" itemLabel="log entry" kind="log" records={ofKind('log')} />
     }

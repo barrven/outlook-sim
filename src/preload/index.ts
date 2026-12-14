@@ -36,6 +36,7 @@ import type {
   NewGpMatter,
   NewGpRecord
 } from '../shared/ghostPractice'
+import type { LetterEmailDraftInput } from '../shared/letterTemplates'
 
 const api = {
   app: {
@@ -126,6 +127,11 @@ const api = {
     admin: {
       get: () => ipcRenderer.invoke('gp:admin:get'),
       set: (admin: GpAdmin) => ipcRenderer.invoke('gp:admin:set', admin)
+    },
+    letters: {
+      // Returns the new draft's id, for compose.open({ draftId }).
+      createEmailDraft: (input: LetterEmailDraftInput): Promise<string> =>
+        ipcRenderer.invoke('gp:letters:createEmailDraft', input)
     }
   },
   compose: {

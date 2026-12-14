@@ -220,10 +220,24 @@ export interface GpField {
   // Initial value for a new record. 'today' / 'currentUser' /
   // 'currentUserRate' are resolved by the form at open time.
   default?: string | number | boolean
-  // Auto-fills this date from another date field plus N years, as long as
-  // the user hasn't typed their own value (WRK-07: limitation date defaults
-  // to +2 years from the denial, always editable).
-  plusYearsFrom?: { field: string; years: number }
+  // Auto-fills this date from another date field, as long as the user
+  // hasn't typed their own value (WRK-07: limitation date defaults to +2
+  // years from the denial; LATER-05: the other SABS default dates). Always
+  // editable, never treated as legal advice.
+  derivedFrom?: GpDateRule
+  // A short note shown under the field, e.g. which rule a default follows.
+  hint?: string
+}
+
+// A default date: `field` plus years, calendar days or business days
+// (Monday to Friday; statutory holidays are not skipped), applied only
+// while every `when` field holds the given value.
+export interface GpDateRule {
+  field: string
+  years?: number
+  days?: number
+  businessDays?: number
+  when?: Record<string, string>
 }
 
 export const GP_CONTACT_ROLES = ['Client', 'Adjuster', 'Clinic', 'Employer', 'Expert', 'LAT', 'Other counsel', 'Other']
@@ -327,6 +341,13 @@ export const GP_RECORD_FIELDS: Record<GpRecordKind, GpField[]> = {
       default: 'Requested'
     },
     { key: 'date', label: 'Status date', type: 'date', default: 'today' },
+    {
+      key: 'dueDate',
+      label: 'Due',
+      type: 'date',
+      derivedFrom: { field: 'date', days: 30, when: { form: 'OCF-1', status: 'Received' } },
+      hint: 'An OCF-1 defaults to 30 days after the application package is received (s. 32(5)). Check it.'
+    },
     { key: 'notes', label: 'Notes', type: 'text' },
     { key: 'documentId', label: 'Document', type: 'document' }
   ],
@@ -335,6 +356,13 @@ export const GP_RECORD_FIELDS: Record<GpRecordKind, GpField[]> = {
     { key: 'planType', label: 'Plan type', type: 'select', options: ['OCF-18', 'OCF-23'], default: 'OCF-18' },
     { key: 'planNumber', label: 'Plan #', type: 'text' },
     { key: 'dateSubmitted', label: 'Submitted', type: 'date' },
+    {
+      key: 'responseDue',
+      label: 'Insurer response due',
+      type: 'date',
+      derivedFrom: { field: 'dateSubmitted', businessDays: 10 },
+      hint: 'Defaults to 10 business days after the plan is submitted (s. 38(8)). Holidays are not skipped. Check it.'
+    },
     { key: 'amount', label: 'Amount', type: 'money' },
     {
       key: 'status',
@@ -366,7 +394,8 @@ export const GP_RECORD_FIELDS: Record<GpRecordKind, GpField[]> = {
       key: 'limitationDate',
       label: 'Limitation date',
       type: 'date',
-      plusYearsFrom: { field: 'dateReceived', years: 2 }
+      derivedFrom: { field: 'dateReceived', years: 2 },
+      hint: 'Defaults to two years after the denial (s. 56). Check it.'
     },
     { key: 'latFiled', label: 'LAT filed', type: 'checkbox' },
     { key: 'documentId', label: 'Denial letter / EOB', type: 'document' }
@@ -379,7 +408,15 @@ export const GP_RECORD_FIELDS: Record<GpRecordKind, GpField[]> = {
       options: ['s. 33 request', 's. 44 exam', 'EUO'],
       default: 's. 33 request'
     },
-    { key: 'date', label: 'Date', type: 'date', required: true },
+    { key: 'received', label: 'Request received', type: 'date' },
+    {
+      key: 'date',
+      label: 'Date',
+      type: 'date',
+      required: true,
+      derivedFrom: { field: 'received', businessDays: 10, when: { type: 's. 33 request' } },
+      hint: 'For a s. 33 request, the response defaults to 10 business days after it is received. Holidays are not skipped. Check it.'
+    },
     { key: 'details', label: 'Details', type: 'text' },
     { key: 'completed', label: 'Completed', type: 'checkbox' },
     { key: 'documentId', label: 'Document', type: 'document' }
@@ -525,6 +562,51 @@ export function addYears(dateString: string, years: number): string {
   return `${String(year).padStart(4, '0')}-${match[2]}-${day}`
 }
 
+function parseDateString(dateString: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
+  if (!match) return null
+  // Noon UTC, so adding days never crosses a daylight-saving boundary.
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12))
+}
+
+function formatUtcDate(date: Date): string {
+  return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+}
+
+export function addDays(dateString: string, days: number): string {
+  const date = parseDateString(dateString)
+  if (!date) return ''
+  date.setUTCDate(date.getUTCDate() + days)
+  return formatUtcDate(date)
+}
+
+// Counts Monday to Friday only. Ontario statutory holidays are not skipped,
+// so a default that spans one comes out a day early: the hint on each
+// field says so.
+export function addBusinessDays(dateString: string, businessDays: number): string {
+  const date = parseDateString(dateString)
+  if (!date) return ''
+  let remaining = businessDays
+  while (remaining > 0) {
+    date.setUTCDate(date.getUTCDate() + 1)
+    const weekday = date.getUTCDay()
+    if (weekday !== 0 && weekday !== 6) remaining -= 1
+  }
+  return formatUtcDate(date)
+}
+
+// The default a rule gives for these field values, or '' when its source
+// date is empty or a `when` condition doesn't hold.
+export function deriveDate(rule: GpDateRule, values: Record<string, string | number | boolean | undefined>): string {
+  if (rule.when && Object.entries(rule.when).some(([key, expected]) => String(values[key] ?? '') !== expected)) {
+    return ''
+  }
+  const base = String(values[rule.field] ?? '')
+  if (rule.years) return addYears(base, rule.years)
+  if (rule.businessDays) return addBusinessDays(base, rule.businessDays)
+  return addDays(base, rule.days ?? 0)
+}
+
 export function gpNumber(value: string | number | boolean | undefined): number {
   const parsed = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(parsed) ? parsed : 0
@@ -603,7 +685,9 @@ export interface GpDeadline {
 
 // Everything on a matter that belongs in the diary (WRK-03): open tasks
 // with a due date, denial limitation dates not yet taken to the LAT, LAT
-// step dates, and incomplete s. 33 / s. 44 / EUO events. Sorted by date.
+// step dates, incomplete s. 33 / s. 44 / EUO events, forms not yet
+// submitted that have a due date, and pending treatment plans awaiting the
+// insurer's response. Sorted by date.
 export function matterDeadlines(records: GpRecord[]): GpDeadline[] {
   const deadlines: GpDeadline[] = []
   for (const record of records) {
@@ -622,6 +706,12 @@ export function matterDeadlines(records: GpRecord[]): GpDeadline[] {
     } else if (record.kind === 'insurerEvent' && !data.completed) {
       date = String(data.date ?? '')
       label = data.details ? `${data.type}: ${data.details}` : String(data.type)
+    } else if (record.kind === 'form' && data.status !== 'Submitted') {
+      date = String(data.dueDate ?? '')
+      label = `Submit ${data.form}`
+    } else if (record.kind === 'plan' && (data.status === 'Pending' || !data.status)) {
+      date = String(data.responseDue ?? '')
+      label = `Insurer response due: ${data.planType || 'plan'}${data.clinic ? ` (${data.clinic})` : ''}`
     }
     if (date) deadlines.push({ date, label, matterId: record.matterId, recordId: record.id })
   }

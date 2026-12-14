@@ -1,3 +1,4 @@
+import type { LetterEmailDraftInput } from '../shared/letterTemplates'
 import type {
   AppearanceConfig,
   ApplyScenarioPackResult,
@@ -77,6 +78,10 @@ export interface GhostPracticeApi {
   admin: {
     get: () => Promise<GpAdmin>
     set: (admin: GpAdmin) => Promise<void>
+  }
+  letters: {
+    // Creates an email draft with the letter attached; returns its id.
+    createEmailDraft: (input: LetterEmailDraftInput) => Promise<string>
   }
 }
 

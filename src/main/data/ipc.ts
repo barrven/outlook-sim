@@ -29,11 +29,14 @@ import type {
   NewGpMatter,
   NewGpRecord
 } from '../../shared/ghostPractice'
+import type { LetterEmailDraftInput } from '../../shared/letterTemplates'
 import { generateText } from '../llm/client'
+import { writeGeneratedAttachment } from '../llm/generatedAttachment'
 import { generatePersonas } from '../llm/generatePersonas'
 import { generatePersonaReply } from '../llm/personaReply'
 import { attemptUnsolicitedMail } from '../llm/scheduler'
 import { applyScenarioPack } from './scenarioPack'
+import { syncDeadlinesToCalendar } from './deadlineCalendarSync'
 import type { SimClock } from './clock'
 import type { ConfigStore } from './config'
 import type { MailDb } from './db'
@@ -129,17 +132,37 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
   ipcMain.handle('gp:matters:create', (_event, matter: NewGpMatter) =>
     db.createGpMatter({ ...matter, createdAt: clock.now() })
   )
-  ipcMain.handle('gp:matters:update', (_event, id: string, patch: GpMatterPatch) => db.updateGpMatter(id, patch))
-  ipcMain.handle('gp:matters:delete', (_event, id: string) => db.deleteGpMatter(id))
+  // Feature 071: after any change that can move a deadline, bring the
+  // calendar's mirrored deadline items back in line with the files.
+  function syncDeadlines(): void {
+    if (syncDeadlinesToCalendar(db, clock.now())) broadcastCalendarItemsChanged()
+  }
+
+  ipcMain.handle('gp:matters:update', (_event, id: string, patch: GpMatterPatch) => {
+    const result = db.updateGpMatter(id, patch)
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:matters:delete', (_event, id: string) => {
+    db.deleteGpMatter(id)
+    syncDeadlines()
+  })
 
   ipcMain.handle('gp:records:list', (_event, matterId?: string) => db.listGpRecords(matterId))
-  ipcMain.handle('gp:records:create', (_event, record: NewGpRecord) =>
-    db.createGpRecord({ ...record, createdAt: clock.now() })
-  )
-  ipcMain.handle('gp:records:update', (_event, id: string, data: GpRecordData) =>
-    db.updateGpRecord(id, data, clock.now())
-  )
-  ipcMain.handle('gp:records:delete', (_event, id: string) => db.deleteGpRecord(id))
+  ipcMain.handle('gp:records:create', (_event, record: NewGpRecord) => {
+    const result = db.createGpRecord({ ...record, createdAt: clock.now() })
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:records:update', (_event, id: string, data: GpRecordData) => {
+    const result = db.updateGpRecord(id, data, clock.now())
+    syncDeadlines()
+    return result
+  })
+  ipcMain.handle('gp:records:delete', (_event, id: string) => {
+    db.deleteGpRecord(id)
+    syncDeadlines()
+  })
 
   ipcMain.handle('gp:folders:list', (_event, matterId: string) => db.listGpFolders(matterId))
   ipcMain.handle('gp:folders:create', (_event, folder: NewGpFolder) => db.createGpFolder(folder))
@@ -157,6 +180,28 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
 
   ipcMain.handle('gp:admin:get', () => db.getGpAdmin())
   ipcMain.handle('gp:admin:set', (_event, admin: GpAdmin) => db.setGpAdmin(admin))
+
+  // LATER-02: a letter built on a file goes out as an email draft with the
+  // letter attached as an HTML file, the same way LLM-generated documents
+  // are attached (feature 065), so it can be previewed and opened.
+  ipcMain.handle('gp:letters:createEmailDraft', (_event, input: LetterEmailDraftInput): string => {
+    const identity = config.getIdentity()
+    const attachment = writeGeneratedAttachment(userDataDir, input.filename, input.markdown)
+    const draft = db.createMessage({
+      folderId: 'drafts',
+      subject: input.subject,
+      body: input.body,
+      fromName: identity.displayName,
+      fromEmail: identity.fromEmail,
+      toName: input.toName,
+      toEmail: input.toEmail,
+      timestamp: clock.now(),
+      isRead: true,
+      attachments: [attachment]
+    })
+    broadcastMessagesChanged()
+    return draft.id
+  })
 
   ipcMain.handle('db:tasks:list', () => db.listTasks())
   ipcMain.handle('db:tasks:get', (_event, id: string) => db.getTask(id))
@@ -233,7 +278,9 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
       return { ok: false, needsConfirmation: true }
     }
     db.resetMailboxAndCalendar()
+    syncDeadlinesToCalendar(db, clock.now())
     broadcastMessagesChanged()
+    broadcastCalendarItemsChanged()
     return { ok: true }
   })
 
@@ -244,7 +291,9 @@ export function registerDataIpcHandlers(db: MailDb, config: ConfigStore, clock: 
         return { ok: false, needsConfirmation: true }
       }
       applyScenarioPack(db, config, clock, pack)
+      syncDeadlinesToCalendar(db, clock.now())
       broadcastMessagesChanged()
+      broadcastCalendarItemsChanged()
       return { ok: true }
     }
   )

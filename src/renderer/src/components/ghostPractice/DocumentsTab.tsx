@@ -1,13 +1,16 @@
 import { useEffect, useState, type DragEvent, type FormEvent, type ReactElement } from 'react'
-import { toDateString, type GpDocument, type GpFolder } from '../../../../shared/ghostPractice'
+import { toDateString, type GpDocument, type GpFolder, type GpMatter } from '../../../../shared/ghostPractice'
 import { renderMarkdown } from '../../markdown'
 import type { GpContext } from './fields'
+import LetterDialog from './LetterDialog'
 
 interface DocumentsTabProps {
   matterId: string
   documents: GpDocument[]
   ctx: GpContext
   onChanged: () => void
+  // Needed for "New letter" (LATER-02); without it the button is hidden.
+  matter?: GpMatter
 }
 
 interface TreeNode extends GpFolder {
@@ -51,7 +54,7 @@ type DocumentForm = { id: string | null; name: string; folderId: string | null; 
 
 // The matter-centric filing cabinet (spec §6.5): a folder tree on the left,
 // the selected folder's documents and an in-place preview on the right.
-function DocumentsTab({ matterId, documents, ctx, onChanged }: DocumentsTabProps): ReactElement {
+function DocumentsTab({ matterId, documents, ctx, onChanged, matter }: DocumentsTabProps): ReactElement {
   const [folders, setFolders] = useState<GpFolder[]>([])
   const [foldersVersion, setFoldersVersion] = useState(0)
   // null = the matter's top level.
@@ -61,6 +64,7 @@ function DocumentsTab({ matterId, documents, ctx, onChanged }: DocumentsTabProps
   const [folderForm, setFolderForm] = useState<FolderForm | null>(null)
   const [documentForm, setDocumentForm] = useState<DocumentForm | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [letterOpen, setLetterOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -293,7 +297,15 @@ function DocumentsTab({ matterId, documents, ctx, onChanged }: DocumentsTabProps
           >
             New note
           </button>
+          {matter && (
+            <button type="button" onClick={() => setLetterOpen(true)}>
+              New letter
+            </button>
+          )}
         </div>
+        {matter && letterOpen && (
+          <LetterDialog matter={matter} ctx={ctx} onClose={() => setLetterOpen(false)} onSaved={onChanged} />
+        )}
         <div className="gp-documents-location">
           {needle ? `Search results for "${search.trim()}"` : folderPath(selectedFolderId, folders)}
           <span className="gp-muted"> — drop files here to upload</span>

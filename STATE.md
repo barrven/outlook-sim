@@ -22,6 +22,29 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-14 — feature 073 (SABS default deadline dates + letter
+  templates) implemented, tested and validated in one pass at the user's
+  direct request. lint, typecheck, 1027/1027; checked in the running app.
+  Features 068-073 all await `accept`; retro for iteration 3 still owed.
+- 2026-12-14 — feature 072 (matter-aware persona mail) implemented,
+  tested and validated in one pass at the user's direct request. lint,
+  typecheck, 1011/1011. Generated mail not checked against a live LLM.
+  Awaiting `accept`.
+- 2026-12-14 — feature 071 (File tracker deadlines on the Calendar)
+  implemented, tested and validated in one pass at the user's direct
+  request. lint, typecheck, 1005/1005; checked in the running app.
+  Awaiting `accept`.
+- 2026-12-14 — feature 070 (file an email to a matter) implemented,
+  tested and validated in one pass at the user's direct request. lint,
+  typecheck, 997/997; checked in the running app. Awaiting `accept`.
+- 2026-12-14 — tidy-up at the user's direct request (outside the feature
+  chain): leftover "Ghost Practice" labels in the Reading Pane and the
+  persona LLM prompt now say "File tracker"; docs/SPEC.md Core
+  Requirements 2 and 15 updated for 069 and 068; BUGS.md B002-B005 marked
+  fixed; new B006 (message-list horizontal scrollbar) found and fixed.
+  The screens 069 never looked at were checked in the running app (Graphite
+  and Sage). 068 and 069 still await the user's `accept`; retro for
+  iteration 3 still owed.
 - 2026-12-11 — UI polish at the user's direct request (outside the feature
   chain): Ghost Practice tab renamed "File tracker"; Settings split into
   AI / People / Session / Appearance sub-menu pages; File > About is now a

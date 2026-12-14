@@ -15,6 +15,9 @@ interface MessageContextMenuProps {
   onReplyAll: () => void
   onForward: () => void
   onDelete: () => void
+  // Opens the File to matter dialog for the whole selection. Optional so
+  // the menu still renders where filing isn't offered.
+  onFileToMatter?: () => void
 }
 
 // Right-click menu for the message list (feature 040). Applies to whatever
@@ -34,7 +37,8 @@ function MessageContextMenu({
   onReply,
   onReplyAll,
   onForward,
-  onDelete
+  onDelete,
+  onFileToMatter
 }: MessageContextMenuProps): ReactElement {
   const [moveMenuOpen, setMoveMenuOpen] = useState(false)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
@@ -136,6 +140,16 @@ function MessageContextMenu({
             </button>
           ))}
         </div>
+      )}
+      {onFileToMatter && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={targetMessages.length === 0}
+          onClick={() => runAndClose(onFileToMatter)}
+        >
+          File to matter…
+        </button>
       )}
       <div className="message-context-menu-divider" />
       <button type="button" role="menuitem" onClick={() => runAndClose(onDelete)}>

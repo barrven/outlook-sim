@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import type { MailMessage, MessageAttachment } from '../../../shared/data-types'
 import type { GpMatter } from '../../../shared/ghostPractice'
+import FileToMatterDialog from './FileToMatterDialog'
 
 interface ReadingPaneProps {
   selectedMessageId: string | null
@@ -48,11 +49,15 @@ function ReadingPane({
   const [gpMatters, setGpMatters] = useState<GpMatter[]>([])
   const [selectedGpMatterId, setSelectedGpMatterId] = useState('')
   const [newFileClientName, setNewFileClientName] = useState('')
+  // The message the "File to matter" dialog is open for, kept as its own
+  // snapshot so a refetch of the open message doesn't reset the dialog.
+  const [filingMessages, setFilingMessages] = useState<MailMessage[] | null>(null)
   if (selectedMessageId !== categoryDraftMessageId) {
     setCategoryDraftMessageId(selectedMessageId)
     setCategoryDraft('')
     setOpenAttachmentIndex(null)
     setSaveToFileIndex(null)
+    setFilingMessages(null)
   }
 
   // Tracks which message id we've already run the open/auto-mark-read check
@@ -245,6 +250,9 @@ function ReadingPane({
               <button type="button" className={flagToggleClassName} onClick={handleToggleFlag}>
                 {flagToggleLabel}
               </button>
+              <button type="button" className="reading-pane-file-btn" onClick={() => setFilingMessages([displayedMessage])}>
+                File to matter…
+              </button>
             </div>
           )}
         </div>
@@ -308,14 +316,14 @@ function ReadingPane({
                     className="attachment-save-file-btn"
                     onClick={() => handleOpenSaveToFile(index)}
                   >
-                    Save to Ghost Practice…
+                    Save to File tracker…
                   </button>
                 )}
                 {saveToFileIndex === index && (
                   <div
                     className="attachment-save-file-dialog"
                     role="dialog"
-                    aria-label={`Save ${attachment.filename} to Ghost Practice`}
+                    aria-label={`Save ${attachment.filename} to File tracker`}
                   >
                     {gpMatters.length > 0 ? (
                       <>
@@ -349,7 +357,7 @@ function ReadingPane({
                         }}
                       >
                         <p className="attachment-save-file-empty-note">
-                          No Ghost Practice files yet — create one to save into.
+                          No File tracker files yet — create one to save into.
                         </p>
                         <input
                           autoFocus
@@ -374,6 +382,7 @@ function ReadingPane({
         )}
       </div>
       <div className="reading-pane-body">{displayedMessage.body}</div>
+      {filingMessages && <FileToMatterDialog messages={filingMessages} onClose={() => setFilingMessages(null)} />}
     </div>
   )
 }
