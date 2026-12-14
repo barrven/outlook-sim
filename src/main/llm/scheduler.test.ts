@@ -6,7 +6,7 @@ import type { Persona } from '../../shared/data-types'
 import { ConfigStore } from '../data/config'
 import { MailDb } from '../data/db'
 import { SimClock } from '../data/clock'
-import { attemptUnsolicitedMail, generateUnsolicitedMail, UnsolicitedMailScheduler } from './scheduler'
+import { attemptUnsolicitedMail, generateUnsolicitedMail, pickPersona, UnsolicitedMailScheduler } from './scheduler'
 
 const PERSONA: Persona = {
   id: 'p1',
@@ -633,4 +633,39 @@ describe('attemptUnsolicitedMail (feature 027)', () => {
     expect(result).toEqual({ ok: true, sent: false })
     expect(config.getLlmFailureLog()).toEqual([])
   })
+
+  describe('072: unsolicited mail draws on open files', () => {
+    const ADJUSTER: Persona = { ...PERSONA, id: 'adj', displayName: 'Ann Adjuster', email: 'ann@insurer.example', role: 'Adjuster' }
+
+    it('pickPersona favours personas on an open file two times in three', () => {
+      const personas = [PERSONA, ADJUSTER]
+      const tied = new Set(['adj'])
+      // First draw decides the pool, second picks within it.
+      expect(pickPersona(personas, tied, vi.fn().mockReturnValueOnce(0.5).mockReturnValueOnce(0))?.id).toBe('adj')
+      expect(pickPersona(personas, tied, vi.fn().mockReturnValueOnce(0.9).mockReturnValueOnce(0))?.id).toBe(PERSONA.id)
+      expect(pickPersona(personas, new Set(), vi.fn().mockReturnValue(0.99))?.id).toBe('adj')
+      expect(pickPersona([], tied)).toBeUndefined()
+    })
+
+    it('writes as the adjuster on an open file, with the file and today\'s date in the prompt', async () => {
+      config.setPersonas([PERSONA, ADJUSTER])
+      config.setIdentity({ displayName: 'Jordan Trainee', jobTitle: '', fromEmail: 'jordan@example.com', reportsTo: '', department: '' })
+      config.setSettings({ provider: 'openai', model: 'gpt-4o', apiKeys: { openai: 'sk-test', anthropic: '', gemini: '', xai: '' } })
+      db.createGpMatter({ clientName: 'Rivera, Ana', adjusterEmail: 'ann@insurer.example', claimNumber: 'CLM-9' })
+      db.createGpMatter({ clientName: 'Closed one', adjusterEmail: 'other@insurer.example', status: 'closed' })
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(subjectBodyResponse('CLM-9 OCF-18', 'Denied.'))
+
+      await generateUnsolicitedMail(db, config, clock, baseDir)
+
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)
+      const systemMessage = body.messages.find((m: { role: string }) => m.role === 'system').content
+      const userMessage = body.messages.find((m: { role: string }) => m.role === 'user').content
+      expect(systemMessage).toContain('You are playing Ann Adjuster')
+      expect(systemMessage).toContain('(your role on this file: Adjuster)')
+      expect(systemMessage).toContain('Claim #: CLM-9')
+      expect(userMessage).toMatch(/^Today's date: \d{4}-\d{2}-\d{2}/)
+    })
+  })
 })
+

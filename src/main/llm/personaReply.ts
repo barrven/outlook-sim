@@ -128,7 +128,7 @@ export async function generatePersonaReply(
   const identity = config.getIdentity()
   const { systemPrompt } = config.getSystemPrompt()
   const thread = findThread(db.listMessages(), persona.email, identity.fromEmail, sentMessage.subject)
-  const matterContext = buildMatterContextPrompt(db, persona.id)
+  const matterContext = buildMatterContextPrompt(db, persona)
 
   const result = await generateText(config.getSettings(), {
     systemPrompt: buildSystemPrompt(systemPrompt, persona, identity, matterContext),
