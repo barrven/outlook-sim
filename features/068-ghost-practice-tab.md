@@ -1,7 +1,7 @@
 ---
 id: 068
 title: Ghost Practice tab — Ontario accident-benefits file tool (replaces FileVine)
-status: accept
+status: done
 priority: high
 ---
 
@@ -115,4 +115,4 @@ unit tests only), and the FileVine migration against real data (the local
 database had no FileVine rows).
 
 ## Acceptance Log
-_Pending._
+2026-12-14 — accepted. The user wrote in the project thread: "feature 068 is done. You can mark as accepted." (The tab has since been renamed "File tracker", f8a623f.)

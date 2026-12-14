@@ -7,6 +7,17 @@
 What shipped, in user-facing terms.
 -->
 
+## 2026-12-14 — Ghost Practice tab, now "File tracker" (features/068-ghost-practice-tab.md)
+The FileVine tab is replaced by a workspace for Ontario accident-benefits
+files, now named "File tracker". You can open a file with the client,
+accident and insurer details, docket hours, record charges and settlement
+fees, keep documents in a standard AB folder tree (Markdown notes or
+uploaded files), and track benefits, OCF forms, treatment plans, denials
+(with a two-year limitation date by default), insurer steps, the LAT
+docket, tasks and a correspondence log. Existing FileVine folders and notes
+are carried over on first launch, and a persona linked to a file as its
+client can reference that file in their mail.
+
 ## 2026-09-18 — Tasks panel — Tasks section redesign (features/057-tasks-panel-redesign.md)
 The Tasks section has a cleaner layout: an "Add" button in the header
 opens the add-task form only when you need it, and each task now has its

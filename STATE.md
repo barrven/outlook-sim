@@ -5,8 +5,8 @@ lifecycle. Every stage command reads it first and updates it last.
 
 - **Outer iteration:** 3
 - **Phase:** accept
-- **Active feature:** 068 — Ghost Practice tab (features/068-ghost-practice-tab.md)
-- **Last updated:** 2026-11-11
+- **Active feature:** 069 — Modern visual style and theme system (features/069-modern-theme-system.md); 070-073 also await `accept`
+- **Last updated:** 2026-12-14
 
 ## Phases
 
@@ -22,6 +22,10 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-14 — feature 068 (Ghost Practice tab, now File tracker)
+  accepted by user in the project thread; logged to CHANGELOG. Active
+  feature set to 069; 069-073 still await `accept`, then `retro` for
+  iteration 3.
 - 2026-12-14 — feature 073 (SABS default deadline dates + letter
   templates) implemented, tested and validated in one pass at the user's
   direct request. lint, typecheck, 1027/1027; checked in the running app.
