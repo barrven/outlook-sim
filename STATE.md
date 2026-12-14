@@ -22,6 +22,9 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-14 — feature 070 (file an email to a matter) implemented,
+  tested and validated in one pass at the user's direct request. lint,
+  typecheck, 997/997; checked in the running app. Awaiting `accept`.
 - 2026-12-14 — tidy-up at the user's direct request (outside the feature
   chain): leftover "Ghost Practice" labels in the Reading Pane and the
   persona LLM prompt now say "File tracker"; docs/SPEC.md Core

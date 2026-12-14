@@ -784,4 +784,25 @@ describe('ReadingPane', () => {
     const unflagButton = await screen.findByRole('button', { name: 'Unflag' })
     expect(unflagButton.className.split(' ')).toEqual(expect.arrayContaining(['reading-pane-flag-toggle', 'flagged']))
   })
+
+  describe('File to matter', () => {
+    it('opens the filing dialog for the open message from the action row', async () => {
+      vi.mocked(window.api.data.messages.get).mockResolvedValue(MESSAGE)
+      render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
+
+      await userEvent.click(await screen.findByRole('button', { name: 'File to matter…' }))
+
+      expect(screen.getByRole('dialog', { name: 'File email to matter' })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('dialog', { name: 'File email to matter' })).not.toBeInTheDocument()
+    })
+
+    it('is not offered on drafts', async () => {
+      vi.mocked(window.api.data.messages.get).mockResolvedValue({ ...MESSAGE, folderId: 'drafts' })
+      render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
+
+      expect(await screen.findByRole('button', { name: 'Edit draft' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'File to matter…' })).not.toBeInTheDocument()
+    })
+  })
 })

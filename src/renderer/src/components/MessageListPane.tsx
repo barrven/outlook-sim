@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent, type ReactElement } from 'react'
 import type { Folder, MailMessage } from '../../../shared/data-types'
 import MessageContextMenu from './MessageContextMenu'
+import FileToMatterDialog from './FileToMatterDialog'
 
 interface MessageListPaneProps {
   selectedFolderId: string
@@ -51,6 +52,8 @@ function MessageListPane({
   // selection it was opened on (AC2: the existing selection if the
   // right-clicked row was already part of it, otherwise just that row).
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; messageIds: string[] } | null>(null)
+  // Snapshot of the messages the File to matter dialog was opened for.
+  const [filingMessages, setFilingMessages] = useState<MailMessage[] | null>(null)
   // Reset the filter (and selection anchor) when the folder changes — done
   // during render (React's recommended pattern for "adjusting state when a
   // prop changes") rather than in an effect, since setState-in-effect
@@ -263,8 +266,10 @@ function MessageListPane({
             if (contextMenuMessages.length === 1) onForward(contextMenuMessages[0])
           }}
           onDelete={() => onDeleteMessages(contextMenuMessages)}
+          onFileToMatter={() => setFilingMessages(contextMenuMessages)}
         />
       )}
+      {filingMessages && <FileToMatterDialog messages={filingMessages} onClose={() => setFilingMessages(null)} />}
     </div>
   )
 }

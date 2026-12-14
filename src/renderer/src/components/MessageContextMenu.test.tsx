@@ -254,4 +254,17 @@ describe('MessageContextMenu', () => {
     fireEvent.mouseDown(screen.getByText('Outside'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('File to matter calls through for any selection size and closes the menu', () => {
+    const props = makeProps({ targetMessages: [makeMessage(), makeMessage({ id: 'm2' })], onFileToMatter: vi.fn() })
+    render(<MessageContextMenu {...props} />)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'File to matter…' }))
+    expect(props.onFileToMatter).toHaveBeenCalled()
+    expect(props.onClose).toHaveBeenCalled()
+  })
+
+  it('File to matter is not shown when no handler is given', () => {
+    render(<MessageContextMenu {...makeProps()} />)
+    expect(screen.queryByRole('menuitem', { name: 'File to matter…' })).not.toBeInTheDocument()
+  })
 })
