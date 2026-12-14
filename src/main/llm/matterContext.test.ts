@@ -44,7 +44,7 @@ describe('buildMatterContextPrompt', () => {
 
     const prompt = buildMatterContextPrompt(db, 'persona-1')!
 
-    expect(prompt).toContain('Ghost Practice')
+    expect(prompt).toContain('File tracker')
     expect(prompt).toContain(matter.matterNumber)
     expect(prompt).toContain('Rivera, Ana')
     expect(prompt).toContain('Date of loss: 2026-01-05')

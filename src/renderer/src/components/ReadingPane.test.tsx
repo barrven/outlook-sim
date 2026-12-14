@@ -519,7 +519,7 @@ describe('ReadingPane', () => {
       await screen.findByRole('button', { name: /settlement-offer\.html/ })
       // Both attachments have content — neither is a "generated" vs "real"
       // special case, so both get the action.
-      expect(screen.getAllByRole('button', { name: /Save to Ghost Practice/ })).toHaveLength(2)
+      expect(screen.getAllByRole('button', { name: /Save to File tracker/ })).toHaveLength(2)
     })
 
     it('AC1: an attachment with no content (a true mock, or an unsupported/failed extraction) gets no action', async () => {
@@ -532,7 +532,7 @@ describe('ReadingPane', () => {
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
       await screen.findByRole('button', { name: /photo\.jpg/ })
-      expect(screen.queryByRole('button', { name: /Save to Ghost Practice/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Save to File tracker/ })).not.toBeInTheDocument()
     })
 
     it('AC1/AC2: picking an existing file and saving creates a document with the attachment\'s content', async () => {
@@ -543,7 +543,7 @@ describe('ReadingPane', () => {
 
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
       expect(await screen.findByRole('option', { name: 'AB-2026-0001 — Smith v. Jones' })).toBeInTheDocument()
       expect(screen.getByRole('option', { name: 'AB-2026-0002 — Doe Estate' })).toBeInTheDocument()
 
@@ -568,7 +568,7 @@ describe('ReadingPane', () => {
 
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
       await user.click(await screen.findByRole('button', { name: 'Save' }))
 
       expect(window.api.data.messages.update).not.toHaveBeenCalled()
@@ -592,8 +592,8 @@ describe('ReadingPane', () => {
 
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
-      expect(await screen.findByText('No Ghost Practice files yet — create one to save into.')).toBeInTheDocument()
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
+      expect(await screen.findByText('No File tracker files yet — create one to save into.')).toBeInTheDocument()
       // No dead end: a real client-name input and submit button are right there.
       expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 
@@ -617,8 +617,8 @@ describe('ReadingPane', () => {
 
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
-      await screen.findByText('No Ghost Practice files yet — create one to save into.')
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
+      await screen.findByText('No File tracker files yet — create one to save into.')
       await user.click(screen.getByRole('button', { name: /Create file/ }))
 
       expect(window.api.gp.matters.create).not.toHaveBeenCalled()
@@ -633,7 +633,7 @@ describe('ReadingPane', () => {
 
       render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
       await screen.findByRole('button', { name: 'Save' })
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -649,7 +649,7 @@ describe('ReadingPane', () => {
 
       const { rerender } = render(<ReadingPane selectedMessageId="msg-1" selectedCount={1} messagesVersion={0} onEditDraft={vi.fn()} onReply={vi.fn()} onReplyAll={vi.fn()} onForward={vi.fn()} onDelete={vi.fn()} onRestore={vi.fn()} onPermanentDelete={vi.fn()} />)
 
-      await user.click(await screen.findByRole('button', { name: /Save to Ghost Practice/ }))
+      await user.click(await screen.findByRole('button', { name: /Save to File tracker/ }))
       await screen.findByRole('button', { name: 'Save' })
 
       const otherMessage: MailMessage = { ...MESSAGE, id: 'msg-2', subject: 'Different message', attachments: [] }

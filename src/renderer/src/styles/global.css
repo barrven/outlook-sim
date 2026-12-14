@@ -1123,7 +1123,10 @@
 
 .message-list-flag-btn {
   flex: 0 0 auto;
-  width: 28px;
+  width: 32px;
+  /* No inherited button padding: with it, the 20px flag glyph overflowed the
+     button and gave the whole message list a horizontal scrollbar. */
+  padding: 0;
   background: transparent;
   border: none;
   cursor: pointer;

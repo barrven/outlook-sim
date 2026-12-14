@@ -22,6 +22,14 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-14 — tidy-up at the user's direct request (outside the feature
+  chain): leftover "Ghost Practice" labels in the Reading Pane and the
+  persona LLM prompt now say "File tracker"; docs/SPEC.md Core
+  Requirements 2 and 15 updated for 069 and 068; BUGS.md B002-B005 marked
+  fixed; new B006 (message-list horizontal scrollbar) found and fixed.
+  The screens 069 never looked at were checked in the running app (Graphite
+  and Sage). 068 and 069 still await the user's `accept`; retro for
+  iteration 3 still owed.
 - 2026-12-11 — UI polish at the user's direct request (outside the feature
   chain): Ghost Practice tab renamed "File tracker"; Settings split into
   AI / People / Session / Appearance sub-menu pages; File > About is now a

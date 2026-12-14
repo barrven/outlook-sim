@@ -60,5 +60,5 @@ export function buildMatterContextPrompt(db: MailDb, personaId: string): string 
     return lines.join('\n')
   })
 
-  return `Ghost Practice case file contents for this persona (reference specifics from here when relevant):\n\n${sections.join('\n\n')}`
+  return `File tracker case file contents for this persona (reference specifics from here when relevant):\n\n${sections.join('\n\n')}`
 }

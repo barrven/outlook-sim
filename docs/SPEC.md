@@ -29,16 +29,16 @@ practice only.
    left-nav-rail button); the File menu also has an About section listing
    the app version and a link to its GitHub repo
    (https://github.com/barrven/outlook-sim/). The app window/taskbar icon is
-   the project's `email.png` asset. The overall layout, density, and chrome
-   stay classic-Outlook; individual interactive elements (buttons, chips,
-   panels, flags, etc.) use a logical/semantic color system and a modest
-   border-radius for a more modern feel, without restyling the ribbon/pane
-   structure itself. The app ships 4 selectable color schemes — 3 light
-   (including a revised, less-monochrome version of the original palette as
-   the default) and 1 dark — all built on the same semantic-token system, so
-   switching schemes never requires touching layout/chrome, only token
-   values. Settings offers a control to switch between them (see
-   requirement 9), and the choice persists like any other setting.
+   the project's `email.png` asset. The layout stays classic-Outlook (ribbon,
+   folder pane, message list, reading pane), but the visual style is
+   modern: rounded corners, floating panes, and a single clear primary
+   button per action row. Colors come from a theme registry
+   (`src/shared/themes.ts`): each theme is a small set of seed colors from
+   which every UI color token is derived, so adding a theme never touches
+   component CSS. The app ships six themes (Azure, the default; Sage; Plum;
+   Sand; and two dark themes, Graphite and Midnight). Settings > Appearance
+   switches between them (see requirement 9), and the choice persists like
+   any other setting.
 3. The Mail module supports: compose and mock-send; reply, reply all,
    forward (replies quote the full prior thread/email chain, not just the
    immediately preceding message); drafts; delete and Deleted Items;
@@ -57,7 +57,7 @@ practice only.
    (persona-generated) attachments are LLM-generated: when a scenario calls
    for a document, the LLM produces its text, which is rendered into an
    HTML file actually written to disk — downloadable, and optionally
-   savable into a FileVine folder as a note/file (requirement 15). Any
+   savable into a File tracker matter as a document (requirement 15). Any
    attachment, real or LLM-generated, can be opened in its own pop-out
    window for viewing. The message list supports multi-select
    (Ctrl-click, Shift-click) and a right-click context menu — Move to folder,
@@ -127,28 +127,28 @@ practice only.
     on/off from the View ribbon tab. When on, it renders as a column on the
     right-hand side of the UI showing every flagged email plus any
     freestanding tasks the user adds directly in the panel.
-15. A "FileVine" ribbon tab sits between Home and View. Clicking it swaps the
-    center/right content area (where the message list and reading pane
-    normally render) to a case-file/matter management UI, while the left-hand
-    folder pane keeps showing the mail folder list underneath it. FileVine
-    lets the trainee build a folder structure (like a file system) and
-    associate any folder with a specific persona as that folder's client.
-    Each folder supports full CRUD over notes/files, where a file entry is a
-    name plus full text content stored as Markdown and rendered as formatted
-    (not raw) Markdown in the viewing UI. When generating a reply or
-    unsolicited mail for a persona that has an associated FileVine folder,
-    that folder's notes/files are included in the persona's LLM context, so
-    personas can meaningfully reference and correspond about documents
-    located there.
+15. A "File tracker" ribbon tab sits between Home and View. Clicking it
+    swaps the center/right content area (where the message list and reading
+    pane normally render) to a matter-centric workspace for Ontario
+    accident-benefits files, while the left-hand folder pane keeps showing
+    the mail folder list underneath it. Its scope is defined in
+    `features/ghost-practice/SPEC.md`: matters with AB-specific fields,
+    hours, charges, settlement fees, a default document folder tree,
+    Markdown notes and uploaded files, and thin trackers (benefits, forms,
+    treatment plans, denials, insurer events, LAT, diary). A matter can be
+    linked to a persona as its client; when generating a reply or
+    unsolicited mail for that persona, the linked matters' key facts and
+    documents are included in the persona's LLM context. (This replaced the
+    earlier, simpler "FileVine" folder-and-notes tab; existing FileVine data
+    is migrated once on first launch.)
 
 ## Non-goals
 - People as a first-class module. (A full Tasks module — its own left-nav
   entry and dedicated views — remains out of scope; Core Requirement 14's
   flagged-mail-plus-freestanding-tasks side panel is a deliberately narrower
   feature, not an exception. A standalone, general-purpose Notes module also
-  remains out of scope; Core Requirement 15's FileVine notes/files are
-  scoped to case-file folders tied to a persona/client, not a free-standing
-  notes app.)
+  remains out of scope; Core Requirement 15's File tracker documents are
+  scoped to a matter, not a free-standing notes app.)
 - Conversation threading (as a distinct grouped-view UI; replies quoting the
   prior chain inline in the message body, per requirement 3/6, is not
   conversation threading)
@@ -281,3 +281,9 @@ _Appended by `/retro` — what changed about the spec itself and why._
   controls on the Flagged Mail list) — none of these needed Core
   Requirement language, just UI-level correction of existing features.
   `/features` is next.
+- 2026-12-14 — brought the spec in line with what shipped outside the
+  feature chain: Core Requirement 2 now describes the modern visual style
+  and the six-theme registry (feature 069) instead of classic chrome and
+  four hand-written schemes; Core Requirement 15 now describes the File
+  tracker (feature 068, renamed from Ghost Practice in f8a623f) instead of
+  FileVine. Open Questions that mention FileVine are left as history.

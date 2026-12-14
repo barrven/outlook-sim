@@ -308,14 +308,14 @@ function ReadingPane({
                     className="attachment-save-file-btn"
                     onClick={() => handleOpenSaveToFile(index)}
                   >
-                    Save to Ghost Practice…
+                    Save to File tracker…
                   </button>
                 )}
                 {saveToFileIndex === index && (
                   <div
                     className="attachment-save-file-dialog"
                     role="dialog"
-                    aria-label={`Save ${attachment.filename} to Ghost Practice`}
+                    aria-label={`Save ${attachment.filename} to File tracker`}
                   >
                     {gpMatters.length > 0 ? (
                       <>
@@ -349,7 +349,7 @@ function ReadingPane({
                         }}
                       >
                         <p className="attachment-save-file-empty-note">
-                          No Ghost Practice files yet — create one to save into.
+                          No File tracker files yet — create one to save into.
                         </p>
                         <input
                           autoFocus

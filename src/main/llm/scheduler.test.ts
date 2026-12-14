@@ -363,7 +363,7 @@ describe('generateUnsolicitedMail', () => {
       const [, init] = fetchSpy.mock.calls[0]
       const body = JSON.parse(init?.body as string)
       const systemMessage = body.messages.find((m: { role: string }) => m.role === 'system').content
-      expect(systemMessage).not.toContain('Ghost Practice')
+      expect(systemMessage).not.toContain('File tracker')
       expect(systemMessage).not.toContain('Unrelated Matter')
     })
 
