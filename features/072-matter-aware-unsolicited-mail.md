@@ -1,7 +1,7 @@
 ---
 id: 072
 title: LLM mail — adjusters, clinics and other file contacts write about real File tracker work
-status: accept
+status: done
 priority: medium
 ---
 
@@ -50,4 +50,4 @@ environment (no key, provider hosts not reachable), so the quality of the
 generated mail is not yet checked; the prompts were checked in tests.
 
 ## Acceptance Log
-_Pending._
+2026-12-15 — accepted. The user wrote in the project thread: "Yeah, just mark everything as accepted." (Accepted together with 069-073.)

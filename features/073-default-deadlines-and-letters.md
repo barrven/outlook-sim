@@ -1,7 +1,7 @@
 ---
 id: 073
 title: File tracker — SABS default deadline dates and letter templates
-status: accept
+status: done
 priority: medium
 ---
 
@@ -69,4 +69,4 @@ lint, typecheck, 1027/1027. Checked in the running app: a plan submitted
 "Save and email" opened Compose to the adjuster with the letter attached.
 
 ## Acceptance Log
-_Pending._
+2026-12-15 — accepted. The user wrote in the project thread: "Yeah, just mark everything as accepted." (Accepted together with 069-073.)

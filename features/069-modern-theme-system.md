@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Modern visual style and a registry-based theme system
-status: accept
+status: done
 priority: medium
 ---
 
@@ -83,4 +83,4 @@ calendar, error and reminder banners, and the inner tabs of an open Ghost
 Practice file. These use the same tokens but were not viewed.
 
 ## Acceptance Log
-_Pending._
+2026-12-15 — accepted. The user wrote in the project thread: "Yeah, just mark everything as accepted." (Accepted together with 069-073.)

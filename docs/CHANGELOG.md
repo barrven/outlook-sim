@@ -7,6 +7,41 @@
 What shipped, in user-facing terms.
 -->
 
+## 2026-12-15 — File tracker — SABS default deadline dates and letter templates (features/073-default-deadlines-and-letters.md)
+OCF-1 due dates (30 days after received), treatment-plan response dates
+(10 business days after submission) and s. 33 request deadlines (10
+business days after receipt) now fill in by default, stay editable, and
+show in the Diary and on the Calendar. Documents > "New letter" builds one
+of five letters from the file (notice of representation, s. 33 response,
+dispute of denial, clinic records request, client update), with missing
+details shown as [bracketed gaps]; it can be saved to the file or saved
+and emailed as an attachment.
+
+## 2026-12-15 — LLM mail — file contacts write about real File tracker work (features/072-matter-aware-unsolicited-mail.md)
+Adjusters, clinics, employers and other People-tab contacts on a file now
+write replies and unsolicited mail grounded in that file's facts and where
+it stands: OCF-18 decisions, s. 33 requests, s. 44 notices, denials naming
+the LAT window, clinic chasers and so on. Most unsolicited mail now comes
+from someone on an open file, and every prompt knows the simulated date.
+
+## 2026-12-15 — Calendar — File tracker deadlines on the calendar (features/071-file-tracker-deadlines-on-calendar.md)
+Every deadline in the File tracker Diary for an open matter (tasks,
+limitation dates, LAT steps, s. 33 / s. 44 / EUO events) appears on the
+Calendar as an all-day deadline with a reminder the day before, and stays
+in step with the file.
+
+## 2026-12-15 — Mail — file an email to a matter in one click (features/070-file-email-to-matter.md)
+"File to matter…" in the Reading Pane, a message pop-out or the message
+list's right-click menu saves one or more emails and their attachments
+into a matter's correspondence folders, logs an "Email" activity entry,
+and tags the message "Filed".
+
+## 2026-12-15 — Modern visual style and a theme system (features/069-modern-theme-system.md)
+The app has a modern look: floating rounded panes, a flat ribbon, pill and
+outline buttons, focus rings and slim scrollbars. Every color now comes
+from one theme registry; the four existing schemes were redone and two
+were added, switchable from Settings or the View tab.
+
 ## 2026-12-14 — Ghost Practice tab, now "File tracker" (features/068-ghost-practice-tab.md)
 The FileVine tab is replaced by a workspace for Ontario accident-benefits
 files, now named "File tracker". You can open a file with the client,
