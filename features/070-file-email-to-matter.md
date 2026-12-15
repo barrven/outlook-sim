@@ -1,7 +1,7 @@
 ---
 id: 070
 title: Mail — file an email to a File tracker matter in one click
-status: accept
+status: done
 priority: high
 ---
 
@@ -61,4 +61,4 @@ preselected the adjuster's matter, and the email and attachment landed in
 02.02 Insurer / adjuster with a matching log entry.
 
 ## Acceptance Log
-_Pending._
+2026-12-15 — accepted. The user wrote in the project thread: "Yeah, just mark everything as accepted." (Accepted together with 069-073.)

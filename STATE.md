@@ -4,9 +4,9 @@ This file is the single source of truth for where the project is in the
 lifecycle. Every stage command reads it first and updates it last.
 
 - **Outer iteration:** 3
-- **Phase:** accept
-- **Active feature:** 069 — Modern visual style and theme system (features/069-modern-theme-system.md); 070-073 also await `accept`
-- **Last updated:** 2026-12-14
+- **Phase:** retro
+- **Active feature:** _none_ (backlog empty)
+- **Last updated:** 2026-12-15
 
 ## Phases
 
@@ -22,6 +22,10 @@ Valid values for **Phase**: `spec`, `features`, `implement`, `test`, `validate`,
 ## History
 
 <!-- Append a one-line entry here every time the phase changes, oldest last is fine, newest-first preferred. -->
+- 2026-12-15 — features 069, 070, 071, 072 and 073 accepted together by
+  the user in the project thread ("Yeah, just mark everything as
+  accepted."); logged to CHANGELOG. No backlog features remain, so Active
+  feature cleared and Phase set to retro for iteration 3.
 - 2026-12-14 — feature 068 (Ghost Practice tab, now File tracker)
   accepted by user in the project thread; logged to CHANGELOG. Active
   feature set to 069; 069-073 still await `accept`, then `retro` for

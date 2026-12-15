@@ -1,7 +1,7 @@
 ---
 id: 071
 title: Calendar — File tracker deadlines appear as calendar deadlines with reminders
-status: accept
+status: done
 priority: high
 ---
 
@@ -47,4 +47,4 @@ s. 44 exam created on a file appeared in Calendar > Week as all-day
 deadlines, with the description and a 1-day reminder.
 
 ## Acceptance Log
-_Pending._
+2026-12-15 — accepted. The user wrote in the project thread: "Yeah, just mark everything as accepted." (Accepted together with 069-073.)
